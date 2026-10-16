@@ -1,47 +1,45 @@
 package com.example.momentum
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
 import com.example.momentum.core.ui.theme.MOMENTUMTheme
+import com.example.momentum.feature.home.HomeScreen
+import com.example.momentum.viewmodel.TaskViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: TaskViewModel by viewModels()
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val openDashboard = Runnable {
+        showDashboard()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
+        setContentView(R.layout.activity_splash)
+
+        handler.postDelayed(openDashboard, 2000)
+    }
+
+    private fun showDashboard() {
         setContent {
             MOMENTUMTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                HomeScreen(viewModel = viewModel)
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MOMENTUMTheme {
-        Greeting("Android")
+    override fun onDestroy() {
+        handler.removeCallbacks(openDashboard)
+        super.onDestroy()
     }
 }
