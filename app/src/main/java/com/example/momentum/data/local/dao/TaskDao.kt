@@ -1,3 +1,4 @@
+
 package com.example.momentum.data.local.dao
 
 import androidx.room.Dao
@@ -38,4 +39,31 @@ interface TaskDao {
 
     @Delete
     suspend fun deleteTask(task: TaskEntity)
+
+    // Check whether an occurrence already exists for this date.
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM tasks
+            WHERE recurringTaskId = :recurringTaskId
+              AND scheduledDate = :scheduledDate
+        )
+        """
+    )
+    suspend fun occurrenceExists(
+        recurringTaskId: Long,
+        scheduledDate: String
+    ): Boolean
+
+    // Observe tasks scheduled for a particular date.
+    @Query(
+        """
+        SELECT * FROM tasks
+        WHERE scheduledDate = :date
+        ORDER BY isCompleted ASC, createdAt DESC
+        """
+    )
+    fun observeTasksForScheduledDate(
+        date: String
+    ): Flow<List<TaskEntity>>
 }

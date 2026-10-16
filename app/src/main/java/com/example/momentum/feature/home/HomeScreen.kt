@@ -1,11 +1,17 @@
 package com.example.momentum.feature.home
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +62,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+// COLORS
+
 private val MomentumOrange = Color(0xFFFF6B00)
 private val MomentumBlack = Color(0xFF0D0D0D)
 private val CardBlack = Color(0xFF1A1A1A)
@@ -66,6 +74,8 @@ private val MediumPriorityColor = Color(0xFFFFB74D)
 
 private val DateTimeZone: TimeZone
     get() = TimeZone.getTimeZone("UTC")
+
+// DATE HELPERS
 
 private fun getTodayStartUtc(): Long {
     return Calendar.getInstance(DateTimeZone).apply {
@@ -85,6 +95,8 @@ private fun formatDueDate(timestamp: Long): String {
     }.format(Date(timestamp))
 }
 
+// PRIORITY COLORS
+
 private fun priorityColor(priority: String): Color {
     return when (priority) {
         "High" -> OverdueRed
@@ -94,17 +106,67 @@ private fun priorityColor(priority: String): Color {
     }
 }
 
+// MAIN HOME SCREEN
+
 @Composable
 fun HomeScreen(viewModel: TaskViewModel) {
+
     val tasks by viewModel.tasks.collectAsState()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var showAddTaskDialog by remember { mutableStateOf(false) }
+    var selectedTab by remember {
+        mutableIntStateOf(0)
+    }
 
-    var newTaskTitle by remember { mutableStateOf("") }
-    var selectedPriority by remember { mutableStateOf("Medium") }
-    var selectedDueDate by remember { mutableStateOf<Long?>(null) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    // NORMAL TASK STATE
+
+    var showAddTaskDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var newTaskTitle by remember {
+        mutableStateOf("")
+    }
+
+    var selectedPriority by remember {
+        mutableStateOf("Medium")
+    }
+
+    var selectedDueDate by remember {
+        mutableStateOf<Long?>(null)
+    }
+
+    var selectedRepeatType by remember {
+        mutableStateOf("Does not repeat")
+    }
+
+    var showDatePicker by remember {
+        mutableStateOf(false)
+    }
+
+    // RECURRING TASK STATE
+
+    var showAddRecurringTaskDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var newRecurringTaskTitle by remember {
+        mutableStateOf("")
+    }
+
+    var selectedRecurringPriority by remember {
+        mutableStateOf("Medium")
+    }
+
+    var newRecurringDueTime by remember {
+        mutableStateOf("")
+    }
+
+    val isRecurringDueTimeValid =
+        newRecurringDueTime.isBlank() ||
+                Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
+                    .matches(newRecurringDueTime)
+
+    // TASK STATISTICS
 
     val completedTasks = tasks.count { it.isCompleted }
     val totalTasks = tasks.size
@@ -119,11 +181,21 @@ fun HomeScreen(viewModel: TaskViewModel) {
         newTaskTitle = ""
         selectedPriority = "Medium"
         selectedDueDate = null
+        selectedRepeatType = "Does not repeat"
         showDatePicker = false
     }
 
+    fun resetRecurringTaskFields() {
+        newRecurringTaskTitle = ""
+        selectedRecurringPriority = "Medium"
+        newRecurringDueTime = ""
+    }
+
+    // MAIN SCAFFOLD
+
     Scaffold(
         containerColor = MomentumBlack,
+
         floatingActionButton = {
             if (selectedTab == 1) {
                 FloatingActionButton(
@@ -134,10 +206,14 @@ fun HomeScreen(viewModel: TaskViewModel) {
                     containerColor = MomentumOrange,
                     contentColor = White
                 ) {
-                    Text("+", fontSize = 28.sp)
+                    Text(
+                        text = "+",
+                        fontSize = 28.sp
+                    )
                 }
             }
         },
+
         bottomBar = {
             NavigationBar(
                 containerColor = CardBlack
@@ -149,7 +225,12 @@ fun HomeScreen(viewModel: TaskViewModel) {
                     "Profile"
                 )
 
-                val icons = listOf("⌂", "✓", "▥", "○")
+                val icons = listOf(
+                    "⌂",
+                    "✓",
+                    "▥",
+                    "○"
+                )
 
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
@@ -159,7 +240,7 @@ fun HomeScreen(viewModel: TaskViewModel) {
                         },
                         icon = {
                             Text(
-                                icons[index],
+                                text = icons[index],
                                 fontSize = 20.sp
                             )
                         },
@@ -187,6 +268,7 @@ fun HomeScreen(viewModel: TaskViewModel) {
                 .padding(innerPadding)
         ) {
             when (selectedTab) {
+
                 0 -> HomeDashboard(
                     tasks = tasks,
                     completedTasks = completedTasks,
@@ -200,7 +282,11 @@ fun HomeScreen(viewModel: TaskViewModel) {
                 1 -> TasksScreen(
                     tasks = tasks,
                     onToggleTask = viewModel::toggleTask,
-                    onDeleteTask = viewModel::deleteTask
+                    onDeleteTask = viewModel::deleteTask,
+                    onAddRecurringTask = {
+                        resetRecurringTaskFields()
+                        showAddRecurringTaskDialog = true
+                    }
                 )
 
                 2 -> ProgressScreen(
@@ -209,12 +295,17 @@ fun HomeScreen(viewModel: TaskViewModel) {
                     completionPercent = completionPercent
                 )
 
-                else -> ProfileScreen()
+                else -> ProfileScreen(
+                    completedTasks = completedTasks,
+                    totalTasks = totalTasks,
+                    completionPercent = completionPercent
+                )
             }
         }
     }
 
     // ADD TASK DIALOG
+
     if (showAddTaskDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -233,6 +324,9 @@ fun HomeScreen(viewModel: TaskViewModel) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+
+                    // TASK TITLE
+
                     OutlinedTextField(
                         value = newTaskTitle,
                         onValueChange = {
@@ -240,13 +334,336 @@ fun HomeScreen(viewModel: TaskViewModel) {
                         },
                         label = {
                             Text(
-                                "Task name",
+                                text = "Task name",
                                 color = SoftGray
                             )
                         },
                         placeholder = {
                             Text(
-                                "e.g. Practice Kotlin",
+                                text = "e.g. Practice Kotlin",
+                                color = SoftGray
+                            )
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3
+                            .OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = White,
+                                unfocusedTextColor = White,
+                                cursorColor = MomentumOrange,
+                                focusedBorderColor = MomentumOrange,
+                                unfocusedBorderColor = SoftGray,
+                                focusedLabelColor = MomentumOrange,
+                                unfocusedLabelColor = SoftGray,
+                                focusedContainerColor = CardBlack,
+                                unfocusedContainerColor = CardBlack
+                            )
+                    )
+
+                    // PRIORITY
+
+                    Text(
+                        text = "Priority",
+                        color = White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("Low", "Medium", "High").forEach { priority ->
+                            val isSelected =
+                                selectedPriority == priority
+
+                            Button(
+                                onClick = {
+                                    selectedPriority = priority
+                                },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 2.dp,
+                                    vertical = 10.dp
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isSelected) {
+                                        priorityColor(priority)
+                                    } else {
+                                        Color(0xFF303035)
+                                    },
+                                    contentColor = if (isSelected) {
+                                        MomentumBlack
+                                    } else {
+                                        White
+                                    }
+                                )
+                            ) {
+                                Text(
+                                    text = priority,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    // REPEAT SELECTION
+
+                    Text(
+                        text = "Repeat",
+                        color = White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "Does not repeat",
+                            "Every day"
+                        ).forEach { repeatType ->
+
+                            val isSelected =
+                                selectedRepeatType == repeatType
+
+                            Button(
+                                onClick = {
+                                    selectedRepeatType = repeatType
+
+                                    if (repeatType == "Every day") {
+                                        showDatePicker = false
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 10.dp
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isSelected) {
+                                        MomentumOrange
+                                    } else {
+                                        Color(0xFF303035)
+                                    },
+                                    contentColor = if (isSelected) {
+                                        MomentumBlack
+                                    } else {
+                                        White
+                                    }
+                                )
+                            ) {
+                                Text(
+                                    text = repeatType,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    // DAILY TASK INFORMATION
+
+                    if (selectedRepeatType == "Every day") {
+                        Text(
+                            text = "A task occurrence will be created for today, and the recurring rule will generate future daily occurrences.",
+                            color = SoftGray,
+                            fontSize = 12.sp
+                        )
+                    } else {
+
+                        // DUE DATE FOR ONE-TIME TASKS
+
+                        Text(
+                            text = "Due date",
+                            color = White,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Button(
+                            onClick = {
+                                showDatePicker = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF303035),
+                                contentColor = White
+                            )
+                        ) {
+                            Text(
+                                text = selectedDueDate?.let {
+                                    formatDueDate(it)
+                                } ?: "Choose a due date"
+                            )
+                        }
+
+                        if (selectedDueDate != null) {
+                            TextButton(
+                                onClick = {
+                                    selectedDueDate = null
+                                }
+                            ) {
+                                Text(
+                                    text = "Remove due date",
+                                    color = MomentumOrange
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newTaskTitle.isNotBlank()) {
+
+                            if (selectedRepeatType == "Every day") {
+
+                                // SAVE A DAILY RECURRING RULE.
+                                // TaskViewModel also generates today's occurrence.
+
+                                viewModel.addRecurringTask(
+                                    title = newTaskTitle.trim(),
+                                    priority = selectedPriority,
+                                    repeatType = "Daily",
+                                    dueTime = null
+                                )
+
+                            } else {
+
+                                // SAVE A NORMAL ONE-TIME TASK.
+
+                                viewModel.addTask(
+                                    newTaskTitle.trim(),
+                                    selectedPriority,
+                                    selectedDueDate
+                                )
+                            }
+
+                            selectedTab = 1
+                            showAddTaskDialog = false
+                            showDatePicker = false
+                            resetAddTaskFields()
+                        }
+                    },
+                    enabled = newTaskTitle.isNotBlank()
+                ) {
+                    Text(
+                        text = if (selectedRepeatType == "Every day") {
+                            "ADD DAILY TASK"
+                        } else {
+                            "ADD TASK"
+                        },
+                        color = MomentumOrange
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showAddTaskDialog = false
+                        showDatePicker = false
+                        resetAddTaskFields()
+                    }
+                ) {
+                    Text(
+                        text = "CANCEL",
+                        color = SoftGray
+                    )
+                }
+            }
+        )
+    }
+
+    // DATE PICKER DIALOG
+
+    if (
+        showDatePicker &&
+        showAddTaskDialog &&
+        selectedRepeatType == "Does not repeat"
+    ) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDueDate
+        )
+
+        DatePickerDialog(
+            onDismissRequest = {
+                showDatePicker = false
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        selectedDueDate =
+                            datePickerState.selectedDateMillis
+                        showDatePicker = false
+                    }
+                ) {
+                    Text(
+                        text = "SELECT",
+                        color = MomentumOrange
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                    }
+                ) {
+                    Text(
+                        text = "CANCEL",
+                        color = SoftGray
+                    )
+                }
+            }
+        ) {
+            DatePicker(
+                state = datePickerState
+            )
+        }
+    }
+
+    // ADD RECURRING TASK DIALOG
+
+    if (showAddRecurringTaskDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showAddRecurringTaskDialog = false
+            },
+            containerColor = CardBlack,
+            title = {
+                Text(
+                    text = "Add recurring task",
+                    color = White,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+
+                    OutlinedTextField(
+                        value = newRecurringTaskTitle,
+                        onValueChange = {
+                            newRecurringTaskTitle = it
+                        },
+                        label = {
+                            Text(
+                                text = "Task name",
+                                color = SoftGray
+                            )
+                        },
+                        placeholder = {
+                            Text(
+                                text = "e.g. Read for 20 minutes",
                                 color = SoftGray
                             )
                         },
@@ -277,13 +694,18 @@ fun HomeScreen(viewModel: TaskViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf("Low", "Medium", "High").forEach { priority ->
-                            val isSelected = selectedPriority == priority
+                            val isSelected =
+                                selectedRecurringPriority == priority
 
                             Button(
                                 onClick = {
-                                    selectedPriority = priority
+                                    selectedRecurringPriority = priority
                                 },
                                 modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 2.dp,
+                                    vertical = 10.dp
+                                ),
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isSelected) {
@@ -301,69 +723,108 @@ fun HomeScreen(viewModel: TaskViewModel) {
                                 Text(
                                     text = priority,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
                     }
 
                     Text(
-                        text = "Due date",
+                        text = "Repeat",
                         color = White,
                         fontWeight = FontWeight.SemiBold
                     )
 
-                    Button(
-                        onClick = {
-                            showDatePicker = true
+                    Text(
+                        text = "Every day",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Color(0xFF303035),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .padding(14.dp),
+                        color = MomentumOrange,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    OutlinedTextField(
+                        value = newRecurringDueTime,
+                        onValueChange = {
+                            newRecurringDueTime = it
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF303035),
-                            contentColor = White
-                        )
-                    ) {
-                        Text(
-                            text = selectedDueDate?.let {
-                                formatDueDate(it)
-                            } ?: "Choose a due date"
-                        )
-                    }
-
-                    if (selectedDueDate != null) {
-                        TextButton(
-                            onClick = {
-                                selectedDueDate = null
-                            }
-                        ) {
+                        label = {
                             Text(
-                                "Remove due date",
-                                color = MomentumOrange
+                                text = "Daily due time (optional)",
+                                color = SoftGray
                             )
-                        }
-                    }
+                        },
+                        placeholder = {
+                            Text(
+                                text = "09:30",
+                                color = SoftGray
+                            )
+                        },
+                        supportingText = {
+                            Text(
+                                text = if (isRecurringDueTimeValid) {
+                                    "Use 24-hour time, for example 09:30"
+                                } else {
+                                    "Enter a valid time, such as 09:30"
+                                },
+                                color = if (isRecurringDueTimeValid) {
+                                    SoftGray
+                                } else {
+                                    OverdueRed
+                                }
+                            )
+                        },
+                        singleLine = true,
+                        isError = !isRecurringDueTimeValid,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3
+                            .OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = White,
+                                unfocusedTextColor = White,
+                                cursorColor = MomentumOrange,
+                                focusedBorderColor = MomentumOrange,
+                                unfocusedBorderColor = SoftGray,
+                                focusedLabelColor = MomentumOrange,
+                                unfocusedLabelColor = SoftGray,
+                                focusedContainerColor = CardBlack,
+                                unfocusedContainerColor = CardBlack
+                            )
+                    )
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (newTaskTitle.isNotBlank()) {
-                            viewModel.addTask(
-                                newTaskTitle.trim(),
-                                selectedPriority,
-                                selectedDueDate
+                        if (
+                            newRecurringTaskTitle.isNotBlank() &&
+                            isRecurringDueTimeValid
+                        ) {
+                            viewModel.addRecurringTask(
+                                title = newRecurringTaskTitle.trim(),
+                                priority = selectedRecurringPriority,
+                                repeatType = "Daily",
+                                dueTime = newRecurringDueTime
+                                    .trim()
+                                    .takeIf { it.isNotBlank() }
                             )
 
+                            showAddRecurringTaskDialog = false
                             selectedTab = 1
-                            showAddTaskDialog = false
-                            showDatePicker = false
-                            resetAddTaskFields()
+                            resetRecurringTaskFields()
                         }
-                    }
+                    },
+                    enabled = newRecurringTaskTitle.isNotBlank() &&
+                            isRecurringDueTimeValid
                 ) {
                     Text(
-                        "ADD TASK",
+                        text = "SAVE RECURRING TASK",
                         color = MomentumOrange
                     )
                 }
@@ -371,62 +832,22 @@ fun HomeScreen(viewModel: TaskViewModel) {
             dismissButton = {
                 TextButton(
                     onClick = {
-                        showAddTaskDialog = false
-                        showDatePicker = false
+                        showAddRecurringTaskDialog = false
+                        resetRecurringTaskFields()
                     }
                 ) {
                     Text(
-                        "CANCEL",
+                        text = "CANCEL",
                         color = SoftGray
                     )
                 }
             }
         )
-    }
-
-    // DATE PICKER DIALOG
-    if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = selectedDueDate
-        )
-
-        DatePickerDialog(
-            onDismissRequest = {
-                showDatePicker = false
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        selectedDueDate =
-                            datePickerState.selectedDateMillis
-                        showDatePicker = false
-                    }
-                ) {
-                    Text(
-                        "SELECT",
-                        color = MomentumOrange
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showDatePicker = false
-                    }
-                ) {
-                    Text(
-                        "CANCEL",
-                        color = SoftGray
-                    )
-                }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
     }
 }
 
 // HOME DASHBOARD
+
 @Composable
 private fun HomeDashboard(
     tasks: List<TaskEntity>,
@@ -446,12 +867,9 @@ private fun HomeDashboard(
                 when {
                     it.dueDate != null &&
                             it.dueDate < todayStartUtc -> 0
-
                     it.dueDate != null &&
                             it.dueDate < tomorrowStartUtc -> 1
-
                     it.dueDate != null -> 2
-
                     else -> 3
                 }
             }.thenBy {
@@ -477,14 +895,14 @@ private fun HomeDashboard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                "⚡ MOMENTUM",
+                text = "⚡ MOMENTUM",
                 color = MomentumOrange,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                "Let's make progress.",
+                text = "Let's make progress.",
                 color = SoftGray
             )
         }
@@ -501,7 +919,7 @@ private fun HomeDashboard(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    "TODAY'S MOMENTUM",
+                    text = "TODAY'S MOMENTUM",
                     color = SoftGray,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -523,14 +941,14 @@ private fun HomeDashboard(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            "$completionPercent%",
+                            text = "$completionPercent%",
                             color = White,
                             fontSize = 27.sp,
                             fontWeight = FontWeight.Bold
                         )
 
                         Text(
-                            "Complete",
+                            text = "Complete",
                             color = SoftGray,
                             fontSize = 11.sp
                         )
@@ -541,7 +959,7 @@ private fun HomeDashboard(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            when {
+                            text = when {
                                 totalTasks == 0 -> "A fresh start."
                                 completionPercent == 100 -> "Excellent work!"
                                 else -> "Keep moving forward."
@@ -552,14 +970,16 @@ private fun HomeDashboard(
                         )
 
                         Text(
-                            "Small steps today lead to consistent progress.",
+                            text = "Small steps today lead to consistent progress.",
                             color = SoftGray,
                             fontSize = 13.sp
                         )
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFF303035))
+                HorizontalDivider(
+                    color = Color(0xFF303035)
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -584,7 +1004,7 @@ private fun HomeDashboard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                "Your next move",
+                text = "Your next move",
                 color = White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
@@ -630,7 +1050,11 @@ private fun HomeDashboard(
                                 } else {
                                     "Due ${formatDueDate(nextTask.dueDate)}"
                                 },
-                                color = if (isOverdue) OverdueRed else SoftGray,
+                                color = if (isOverdue) {
+                                    OverdueRed
+                                } else {
+                                    SoftGray
+                                },
                                 fontSize = 12.sp,
                                 fontWeight = if (isOverdue) {
                                     FontWeight.Bold
@@ -660,7 +1084,7 @@ private fun HomeDashboard(
                         )
                     ) {
                         Text(
-                            "VIEW TASKS",
+                            text = "VIEW TASKS",
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -671,31 +1095,28 @@ private fun HomeDashboard(
 }
 
 // TASKS SCREEN
+
 @Composable
 private fun TasksScreen(
     tasks: List<TaskEntity>,
     onToggleTask: (TaskEntity) -> Unit,
-    onDeleteTask: (TaskEntity) -> Unit
+    onDeleteTask: (TaskEntity) -> Unit,
+    onAddRecurringTask: () -> Unit
 ) {
     val todayStartUtc = getTodayStartUtc()
 
-    // Declare the filter state only once.
     var selectedFilter by remember {
         mutableStateOf("All")
     }
 
-    // Filter the tasks based on the selected button.
     val filteredTasks = when (selectedFilter) {
         "Pending" -> tasks.filter { !it.isCompleted }
-
         "Completed" -> tasks.filter { it.isCompleted }
-
         "Overdue" -> tasks.filter { task ->
             !task.isCompleted &&
                     task.dueDate != null &&
                     task.dueDate < todayStartUtc
         }
-
         else -> tasks
     }
 
@@ -705,60 +1126,86 @@ private fun TasksScreen(
             .padding(horizontal = 20.dp)
             .padding(top = 24.dp)
     ) {
-        Text(
-            "Your Tasks",
-            color = White,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Your Tasks",
+                color = White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            TextButton(
+                onClick = onAddRecurringTask
+            ) {
+                Text(
+                    text = "+ Recurring",
+                    color = MomentumOrange,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(
+            modifier = Modifier.height(12.dp)
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // FILTER BUTTONS
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("All", "Pending", "Completed", "Overdue")
-                .forEach { filter ->
-                    val isSelected = selectedFilter == filter
+            listOf(
+                "All",
+                "Pending",
+                "Completed",
+                "Overdue"
+            ).forEach { filter ->
+                val isSelected = selectedFilter == filter
 
-                    Text(
-                        text = filter,
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(
-                                color = if (isSelected) {
-                                    MomentumOrange
-                                } else {
-                                    CardBlack
-                                },
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .clickable {
-                                selectedFilter = filter
-                            }
-                            .padding(vertical = 10.dp),
-                        color = if (isSelected) {
-                            MomentumBlack
-                        } else {
-                            SoftGray
-                        },
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                Text(
+                    text = filter,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(
+                            color = if (isSelected) {
+                                MomentumOrange
+                            } else {
+                                CardBlack
+                            },
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        .clickable {
+                            selectedFilter = filter
+                        }
+                        .padding(vertical = 10.dp),
+                    color = if (isSelected) {
+                        MomentumBlack
+                    } else {
+                        SoftGray
+                    },
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
         Text(
-            "One step at a time.",
+            text = "One step at a time.",
             color = SoftGray
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
         if (filteredTasks.isEmpty()) {
             Box(
@@ -772,27 +1219,18 @@ private fun TasksScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "✓",
+                        text = "✓",
                         color = MomentumOrange,
                         fontSize = 42.sp
                     )
 
                     Text(
                         text = when {
-                            tasks.isEmpty() ->
-                                "No tasks yet"
-
-                            selectedFilter == "Pending" ->
-                                "No pending tasks"
-
-                            selectedFilter == "Completed" ->
-                                "No completed tasks"
-
-                            selectedFilter == "Overdue" ->
-                                "No overdue tasks"
-
-                            else ->
-                                "No tasks found"
+                            tasks.isEmpty() -> "No tasks yet"
+                            selectedFilter == "Pending" -> "No pending tasks"
+                            selectedFilter == "Completed" -> "No completed tasks"
+                            selectedFilter == "Overdue" -> "No overdue tasks"
+                            else -> "No tasks found"
                         },
                         color = White,
                         fontSize = 20.sp,
@@ -905,7 +1343,7 @@ private fun TasksScreen(
                                 }
                             ) {
                                 Text(
-                                    "Delete",
+                                    text = "Delete",
                                     color = MomentumOrange
                                 )
                             }
@@ -918,6 +1356,7 @@ private fun TasksScreen(
 }
 
 // PROGRESS SCREEN
+
 @Composable
 private fun ProgressScreen(
     completedTasks: Int,
@@ -931,14 +1370,14 @@ private fun ProgressScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Text(
-            "Your Progress",
+            text = "Your Progress",
             color = White,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold
         )
 
         Text(
-            "Your saved task activity.",
+            text = "Your saved task activity.",
             color = SoftGray
         )
 
@@ -962,42 +1401,530 @@ private fun ProgressScreen(
     }
 }
 
-// PROFILE SCREEN
+// PREMIUM PROFILE SCREEN
 @Composable
-private fun ProfileScreen() {
+private fun ProfileScreen(
+    completedTasks: Int,
+    totalTasks: Int,
+    completionPercent: Int
+) {
+    val context = LocalContext.current
+
+    val preferences = remember {
+        context.getSharedPreferences(
+            "momentum_user",
+            Context.MODE_PRIVATE
+        )
+    }
+
+    var userName by remember {
+        mutableStateOf(
+            preferences.getString("user_name", "") ?: ""
+        )
+    }
+
+    var editedName by remember { mutableStateOf("") }
+    var showEditDialog by remember { mutableStateOf(false) }
+
+    var dailyGoal by remember {
+        mutableIntStateOf(
+            preferences.getInt("daily_task_goal", 5)
+        )
+    }
+
+    var editedGoal by remember { mutableStateOf("5") }
+    var showGoalDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+
+        // PAGE HEADER
+        Column(
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                text = "YOUR SPACE",
+                color = MomentumOrange,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp
+            )
+
+            Text(
+                text = "Profile",
+                color = White,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Black
+            )
+
+            Text(
+                text = "Your progress. Your goals. Your momentum.",
+                color = SoftGray,
+                fontSize = 13.sp
+            )
+        }
+
+        // PROFILE HERO CARD
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFF1B1B1F)
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .background(
+                            color = Color(0xFF352316),
+                            shape = CircleShape
+                        )
+                        .padding(5.dp)
+                        .background(
+                            color = MomentumOrange,
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = userName.trim()
+                            .firstOrNull()
+                            ?.uppercase()
+                            ?: "M",
+                        color = MomentumBlack,
+                        fontSize = 42.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+
+                Text(
+                    text = userName.ifBlank {
+                        "Momentum Member"
+                    },
+                    color = White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "BUILDING MOMENTUM EVERY DAY",
+                    color = SoftGray,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.3.sp,
+                    textAlign = TextAlign.Center
+                )
+
+                Button(
+                    onClick = {
+                        editedName = userName
+                        showEditDialog = true
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MomentumOrange,
+                        contentColor = MomentumBlack
+                    )
+                ) {
+                    Text(
+                        text = "EDIT PROFILE",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        // STATISTICS
         Text(
-            "Your Profile",
+            text = "YOUR ACHIEVEMENTS",
             color = White,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
         )
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            StatCard(
+                title = "Completed",
+                value = completedTasks.toString(),
+                modifier = Modifier.weight(1f)
+            )
+
+            StatCard(
+                title = "Total tasks",
+                value = totalTasks.toString(),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // COMPLETION RATE
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = CardBlack
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Task completion",
+                        color = White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        text = "$completionPercent%",
+                        color = MomentumOrange,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .background(
+                            Color(0xFF353535),
+                            RoundedCornerShape(50.dp)
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(
+                                completionPercent.coerceIn(0, 100) / 100f
+                            )
+                            .height(8.dp)
+                            .background(
+                                MomentumOrange,
+                                RoundedCornerShape(50.dp)
+                            )
+                    )
+                }
+
+                Text(
+                    text = when {
+                        totalTasks == 0 ->
+                            "Your journey starts with one task."
+
+                        completionPercent == 100 ->
+                            "Everything completed. Excellent work!"
+
+                        else ->
+                            "Keep going. Every completed task counts."
+                    },
+                    color = SoftGray,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        // PERSONALIZATION
         Text(
-            "Your personal productivity space.",
-            color = SoftGray
+            text = "PERSONALIZATION",
+            color = White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
         )
 
-        Text(
-            "Plan. Prioritize. Execute. Grow.",
-            color = MomentumOrange,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = CardBlack
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        editedGoal = dailyGoal.toString()
+                        showGoalDialog = true
+                    }
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(
+                            Color(0xFF352316),
+                            RoundedCornerShape(14.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "◎",
+                        color = MomentumOrange,
+                        fontSize = 26.sp
+                    )
+                }
 
-        Text(
-            "Profile settings and personalization will be added later.",
-            color = SoftGray
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Daily task goal",
+                        color = White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        text = "Your target: $dailyGoal tasks per day",
+                        color = SoftGray,
+                        fontSize = 12.sp
+                    )
+                }
+
+                Text(
+                    text = "EDIT",
+                    color = MomentumOrange,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // ABOUT
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = CardBlack
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "⚡ MOMENTUM",
+                    color = MomentumOrange,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Black
+                )
+
+                Text(
+                    text = "Plan. Prioritize. Execute. Grow.",
+                    color = White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Text(
+                    text = "Small steps. Consistent progress.",
+                    color = SoftGray,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+
+    // EDIT PROFILE DIALOG
+    if (showEditDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showEditDialog = false
+            },
+            containerColor = Color(0xFF202024),
+            title = {
+                Text(
+                    text = "Edit your profile",
+                    color = White,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "What should we call you?",
+                        color = SoftGray,
+                        fontSize = 13.sp
+                    )
+
+                    OutlinedTextField(
+                        value = editedName,
+                        onValueChange = {
+                            editedName = it
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = {
+                            Text("Your name")
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = White,
+                            unfocusedTextColor = White,
+                            focusedLabelColor = MomentumOrange,
+                            unfocusedLabelColor = SoftGray,
+                            cursorColor = MomentumOrange,
+                            focusedBorderColor = MomentumOrange,
+                            unfocusedBorderColor = SoftGray,
+                            focusedContainerColor = Color(0xFF161619),
+                            unfocusedContainerColor = Color(0xFF161619)
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleanName = editedName.trim()
+
+                        if (cleanName.isNotBlank()) {
+                            preferences.edit()
+                                .putString("user_name", cleanName)
+                                .apply()
+
+                            userName = cleanName
+                            showEditDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MomentumOrange,
+                        contentColor = MomentumBlack
+                    )
+                ) {
+                    Text("SAVE CHANGES")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEditDialog = false
+                    }
+                ) {
+                    Text(
+                        text = "CANCEL",
+                        color = SoftGray
+                    )
+                }
+            }
+        )
+    }
+
+    // DAILY GOAL DIALOG
+    if (showGoalDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showGoalDialog = false
+            },
+            containerColor = Color(0xFF202024),
+            title = {
+                Text(
+                    text = "Set your daily goal",
+                    color = White,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "How many tasks would you like to complete each day?",
+                        color = SoftGray,
+                        fontSize = 13.sp
+                    )
+
+                    OutlinedTextField(
+                        value = editedGoal,
+                        onValueChange = {
+                            if (it.all(Char::isDigit) && it.length <= 2) {
+                                editedGoal = it
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = {
+                            Text("Tasks per day")
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = White,
+                            unfocusedTextColor = White,
+                            focusedLabelColor = MomentumOrange,
+                            unfocusedLabelColor = SoftGray,
+                            cursorColor = MomentumOrange,
+                            focusedBorderColor = MomentumOrange,
+                            unfocusedBorderColor = SoftGray,
+                            focusedContainerColor = Color(0xFF161619),
+                            unfocusedContainerColor = Color(0xFF161619)
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val goal = editedGoal.toIntOrNull()
+
+                        if (goal != null && goal in 1..50) {
+                            preferences.edit()
+                                .putInt("daily_task_goal", goal)
+                                .apply()
+
+                            dailyGoal = goal
+                            showGoalDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MomentumOrange,
+                        contentColor = MomentumBlack
+                    )
+                ) {
+                    Text("SAVE GOAL")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showGoalDialog = false
+                    }
+                ) {
+                    Text(
+                        text = "CANCEL",
+                        color = SoftGray
+                    )
+                }
+            }
         )
     }
 }
 
 // REUSABLE STAT CARD
+
 @Composable
 private fun StatCard(
     title: String,
@@ -1016,14 +1943,14 @@ private fun StatCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                value,
+                text = value,
                 color = White,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                title,
+                text = title,
                 color = SoftGray,
                 fontSize = 12.sp
             )

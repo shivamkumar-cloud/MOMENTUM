@@ -2,7 +2,6 @@ package com.example.momentum.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import androidx.room.ColumnInfo
 
 @Entity(tableName = "tasks")
 data class TaskEntity(
@@ -18,9 +17,12 @@ data class TaskEntity(
 
     val priority: String = "Medium",
 
-    val dueDate: Long? = null
-)
-@ColumnInfo(defaultValue = "'Medium'")
-val priority: String = "Medium"
+    val dueDate: Long? = null,
 
-val dueDate: Long? = null
+    // Links this occurrence to its recurring task rule.
+    // Null means this is a regular, one-time task.
+    val recurringTaskId: Long? = null,
+
+    // The calendar day this occurrence belongs to, formatted yyyy-MM-dd.
+    val scheduledDate: String? = null
+)
