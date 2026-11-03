@@ -66,4 +66,40 @@ interface TaskDao {
     fun observeTasksForScheduledDate(
         date: String
     ): Flow<List<TaskEntity>>
+
+    // Insert only if an occurrence does not already exist.
+    @Query(
+        """
+        INSERT OR IGNORE INTO tasks (
+            title,
+            isCompleted,
+            createdAt,
+            priority,
+            dueDate,
+            recurringTaskId,
+            scheduledDate
+        )
+        SELECT
+            :title,
+            0,
+            :createdAt,
+            :priority,
+            :dueDate,
+            :recurringTaskId,
+            :scheduledDate
+        WHERE NOT EXISTS (
+            SELECT 1 FROM tasks
+            WHERE recurringTaskId = :recurringTaskId
+              AND scheduledDate = :scheduledDate
+        )
+        """
+    )
+    suspend fun insertRecurringOccurrenceIfMissing(
+        title: String,
+        priority: String,
+        dueDate: Long?,
+        recurringTaskId: Long,
+        scheduledDate: String,
+        createdAt: Long = System.currentTimeMillis()
+    )
 }

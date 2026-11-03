@@ -78,4 +78,12 @@ dependencies {
     // Debug
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Profile Image
+    implementation("io.coil-kt:coil-compose:2.7.0")
+
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+
+    // Background notifications and scheduled reminders
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
 }

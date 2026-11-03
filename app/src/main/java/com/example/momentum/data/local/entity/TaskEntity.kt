@@ -1,9 +1,19 @@
+
 package com.example.momentum.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "tasks")
+@Entity(
+    tableName = "tasks",
+    indices = [
+        Index(
+            value = ["recurringTaskId", "scheduledDate"],
+            unique = true
+        )
+    ]
+)
 data class TaskEntity(
 
     @PrimaryKey(autoGenerate = true)

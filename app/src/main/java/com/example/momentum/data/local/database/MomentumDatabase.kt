@@ -1,3 +1,4 @@
+
 package com.example.momentum.data.local.database
 
 import android.content.Context
@@ -17,7 +18,7 @@ import com.example.momentum.data.local.entity.TaskEntity
         TaskEntity::class,
         RecurringTaskEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class MomentumDatabase : RoomDatabase() {
@@ -71,6 +72,38 @@ abstract class MomentumDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                // Keep the lowest-ID occurrence for each recurring
+                // task and scheduled date.
+                // Remove only duplicate recurring occurrences.
+                db.execSQL(
+                    """
+                    DELETE FROM tasks
+                    WHERE recurringTaskId IS NOT NULL
+                      AND scheduledDate IS NOT NULL
+                      AND id NOT IN (
+                          SELECT MIN(id)
+                          FROM tasks
+                          WHERE recurringTaskId IS NOT NULL
+                            AND scheduledDate IS NOT NULL
+                          GROUP BY recurringTaskId, scheduledDate
+                      )
+                    """.trimIndent()
+                )
+
+                // Prevent duplicate occurrences in the future.
+                db.execSQL(
+                    """
+                    CREATE UNIQUE INDEX IF NOT EXISTS
+                    index_tasks_recurringTaskId_scheduledDate
+                    ON tasks (recurringTaskId, scheduledDate)
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): MomentumDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -81,7 +114,8 @@ abstract class MomentumDatabase : RoomDatabase() {
                     .addMigrations(
                         MIGRATION_1_2,
                         MIGRATION_2_3,
-                        MIGRATION_3_4
+                        MIGRATION_3_4,
+                        MIGRATION_4_5
                     )
                     .build()
 

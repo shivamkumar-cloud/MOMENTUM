@@ -2,7 +2,6 @@ package com.example.momentum.data.local
 
 import com.example.momentum.data.local.dao.RecurringTaskDao
 import com.example.momentum.data.local.dao.TaskDao
-import com.example.momentum.data.local.entity.TaskEntity
 
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -37,16 +36,6 @@ class RecurringTaskGenerator(
                 continue
             }
 
-            // Do not create the same occurrence twice.
-            val alreadyExists = taskDao.occurrenceExists(
-                recurringTaskId = recurringTask.id,
-                scheduledDate = scheduledDate
-            )
-
-            if (alreadyExists) {
-                continue
-            }
-
             // Convert an optional HH:mm due time into a timestamp.
             val dueDate = recurringTask.dueTime?.let { time ->
                 val parts = time.split(":")
@@ -75,15 +64,13 @@ class RecurringTaskGenerator(
                 }
             }
 
-            // Insert today's individual task occurrence.
-            taskDao.insertTask(
-                TaskEntity(
-                    title = recurringTask.title,
-                    priority = recurringTask.priority,
-                    dueDate = dueDate,
-                    recurringTaskId = recurringTask.id,
-                    scheduledDate = scheduledDate
-                )
+            // Insert today's occurrence only if it doesn't already exist.
+            taskDao.insertRecurringOccurrenceIfMissing(
+                title = recurringTask.title,
+                priority = recurringTask.priority,
+                dueDate = dueDate,
+                recurringTaskId = recurringTask.id,
+                scheduledDate = scheduledDate
             )
         }
     }

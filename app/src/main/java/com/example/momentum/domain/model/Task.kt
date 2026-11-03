@@ -1,13 +1,11 @@
 package com.example.momentum.domain.model
 
 data class Task(
-    val id: Long = 0L,
+    val id: Long = 0,
     val title: String,
-    val description: String = "",
-    val dueDate: String,
-    val priority: Int = 0,
-    val estimatedMinutes: Int = 30,
     val isCompleted: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis(),
-    val completedAt: Long? = null
+    val priority: String = "Medium",
+    val dueDate: Long? = null,
+    val scheduledDate: String? = null,
+    val createdAt: Long = System.currentTimeMillis()
 )
