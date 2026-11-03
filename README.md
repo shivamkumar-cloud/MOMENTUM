@@ -1,286 +1,374 @@
-# Momentum
+# Momentum 🚀
+### Adaptive Personal Productivity & Task Management Android Application
 
-**An Adaptive Personal Productivity and Task Management System**
+**Momentum** is a personal productivity and task management application designed to help users plan their work, prioritize important tasks, maintain productive habits, and track their progress.
 
-Momentum is an Android-based personal productivity application designed to help users plan their work, prioritize important tasks, maintain productive habits, stay focused, and understand their productivity patterns.
+Built with **Kotlin and Jetpack Compose**, Momentum follows a structured architecture with a focus on modularity, maintainability, and offline-first functionality.
 
-Instead of simply acting as a task list, Momentum follows a complete productivity cycle:
-
-**Plan → Prioritize → Execute → Track → Analyze → Adapt**
-
-The goal is to help users answer an important question:
-
-> **“What should I do next, and how can I build consistent momentum toward my goals?”**
+> **Version:** 1.0  
+> **Platform:** Android  
+> **Language:** Kotlin  
+> **Package:** `com.example.momentum`
 
 ---
 
-## 🎯 Project Objective
+## ✨ Features
 
-Momentum aims to provide an adaptive productivity system that helps users:
+### 1. Task Management
+- Create and manage daily tasks.
+- Set task priorities: Low, Medium, and High.
+- Set due dates and track deadlines.
+- Mark tasks as completed or pending.
+- Delete tasks.
+- Filter tasks by All, Pending, Completed, and Overdue.
 
-* Manage daily tasks efficiently
-* Prioritize tasks based on their importance
-* Create adaptive daily plans
-* Get recommendations about what to work on next
-* Build and maintain productive habits
-* Track focus sessions
-* Receive task reminders and notifications
-* Monitor productivity through dashboards and analytics
-* Calculate a personalized Momentum Score
-* Understand productivity patterns and behavioral insights
-* Recover from missed tasks
-* Continue using core functionality even when offline
+### 2. Recurring Task Management
+- Create recurring tasks.
+- Configure daily recurring schedules.
+- Set daily due times.
+- View all recurring task rules.
+- Pause and resume recurring tasks.
+- Edit recurring task details.
+- Delete recurring task rules while preserving previously generated task occurrences.
 
----
+### 3. Smart Task Prioritization
+- Automatically calculate task priority scores.
+- Organize tasks based on their importance and scheduling information.
+- Help users identify which tasks need attention first.
 
-## ✨ Planned Features
+### 4. Productivity Dashboard
+- View daily productivity statistics.
+- Track completed and remaining tasks.
+- Monitor task completion percentages.
+- View recommended next actions.
 
-### 📋 Task Management
+### 5. Smart Recommendations
+- Generate productivity recommendations.
+- Display recommendations with explanations.
+- Help users decide what to focus on next.
 
-* Create, update, and delete tasks
-* Mark tasks as completed
-* Organize daily tasks
-* Track task completion
+### 6. Productivity Tracking & Analytics
+- Track task completion.
+- Monitor productivity records.
+- Analyze productivity trends.
+- Support productivity insights and performance tracking.
 
-### ⭐ Smart Task Prioritization
+### 7. Notifications & Reminders
+- Task reminder notifications.
+- Completion notifications.
+- Scheduled reminders.
+- Notification permission handling.
 
-Momentum will analyze task information and help determine which tasks should receive higher priority.
-
-### 📅 Adaptive Daily Planning
-
-The application will help create and adjust daily plans based on tasks, priorities, and user progress.
-
-### 🎯 What Should I Do Now?
-
-Momentum will provide recommendations for the next task the user should focus on.
-
-### 🔥 Habit Management
-
-* Create and manage habits
-* Track habit completion
-* Maintain streaks
-* Monitor consistency
-
-### ⏱️ Focus Sessions
-
-Users will be able to start focused work sessions and track their productivity.
-
-### 🔔 Notifications & Reminders
-
-Momentum will provide reminders for tasks and other productivity activities.
-
-### 📊 Productivity Dashboard
-
-Users will be able to view their productivity progress through meaningful statistics and visual information.
-
-### 📈 Historical Analytics
-
-The application will analyze historical productivity data to help users understand their working patterns.
-
-### 🚀 Momentum Score
-
-A productivity score designed to represent the user's consistency and progress over time.
-
-### 💡 Productivity Insights
-
-Momentum will analyze user activity and provide useful productivity insights.
-
-### 🔄 Missed-Task Recovery
-
-When tasks are missed, Momentum will help incorporate them into future planning rather than simply ignoring them.
-
-### ☁️ Account & Synchronization
-
-Productivity data will be associated with the user's account, allowing data synchronization across devices.
-
-### 📴 Offline-First
-
-Core functionality will remain available using local storage, with synchronization performed when network connectivity is available.
-
----
-
-## 🏗️ Architecture
-
-Momentum follows a layered architecture:
-
-```text
-UI Layer
-    ↓
-ViewModel Layer
-    ↓
-Domain / Productivity Engine
-    ↓
-Repository Layer
-    ↓
-Local Room Database + Remote Data Source
-```
-
-### Productivity Engine
-
-The core intelligence of Momentum is organized into:
-
-```text
-Productivity Engine
-│
-├── Task Prioritization
-├── Recommendation Generation
-├── Adaptive Planning
-├── Momentum Score Calculation
-├── Productivity Analysis
-└── Missed-Task Recovery
-```
-
----
-
-## 📂 Project Structure
-
-```text
-com.example.momentum
-│
-├── core
-│   ├── navigation
-│   ├── ui
-│   │   ├── components
-│   │   └── theme
-│   ├── util
-│   └── common
-│
-├── data
-│   ├── local
-│   │   ├── database
-│   │   ├── dao
-│   │   ├── entity
-│   │   └── mapper
-│   │
-│   ├── remote
-│   │   ├── datasource
-│   │   ├── dto
-│   │   └── mapper
-│   │
-│   └── repository
-│
-├── domain
-│   ├── model
-│   ├── repository
-│   ├── usecase
-│   └── productivity
-│       ├── prioritization
-│       ├── recommendation
-│       ├── planning
-│       ├── momentum
-│       ├── analytics
-│       └── recovery
-│
-├── feature
-│   ├── onboarding
-│   ├── home
-│   ├── tasks
-│   ├── habits
-│   ├── focus
-│   ├── analytics
-│   ├── recommendations
-│   ├── profile
-│   └── settings
-│
-├── notification
-│   ├── manager
-│   ├── scheduler
-│   └── receiver
-│
-└── MainActivity.kt
-```
+### 8. Profile & Settings
+- Dedicated profile section.
+- Application settings.
+- Notification-related configuration.
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Technology             | Purpose                           |
-| ---------------------- | --------------------------------- |
-| Kotlin                 | Primary programming language      |
-| Jetpack Compose        | Android UI development            |
-| Material Design 3      | UI design system                  |
-| Android Jetpack        | Android application components    |
-| Navigation Component   | Screen navigation                 |
-| ViewModel              | UI state and lifecycle management |
-| Kotlin Coroutines      | Asynchronous operations           |
-| Kotlin Flow            | Reactive data streams             |
-| Room Database          | Local data storage                |
-| Cloud Database/Service | Data synchronization              |
-| Authentication Service | User accounts                     |
-| Gradle                 | Build system                      |
-| Git & GitHub           | Version control                   |
+| Technology | Purpose |
+|---|---|
+| Kotlin | Primary programming language |
+| Jetpack Compose | Modern declarative UI |
+| Material 3 | UI components and design |
+| Room Database | Local data persistence |
+| Kotlin Coroutines | Asynchronous operations |
+| Kotlin Flow | Reactive data streams |
+| MVVM | Application architecture |
+| Android SDK | Android application development |
+| Git & GitHub | Version control and collaboration |
 
 ---
 
-## 🔄 Development Approach
+## 🏗️ Project Architecture
 
-Momentum is being developed incrementally using a layered architecture.
-
-The implementation follows:
+Momentum follows a modular, layered architecture that separates UI, business logic, data management, and application services.
 
 ```text
-Foundation
-    ↓
-Data Layer
-    ↓
-Domain Layer
-    ↓
-Productivity Engine
-    ↓
-Use Cases
-    ↓
-ViewModels
-    ↓
-UI
-    ↓
-Navigation
-    ↓
-Notifications
-    ↓
-Cloud Synchronization
-    ↓
-Testing & Optimization
+com.example.momentum
+│
+├── core
+│   ├── common
+│   │   ├── Result.kt
+│   │   └── UiState.kt
+│   │
+│   ├── navigation
+│   │   ├── MomentumNavigation.kt
+│   │   └── screen.kt
+│   │
+│   ├── ui
+│   │   ├── components
+│   │   │   ├── EmptyState.kt
+│   │   │   ├── LoadingView.kt
+│   │   │   ├── MomentumButtonBar.kt
+│   │   │   ├── MomentumButton.kt
+│   │   │   ├── Momentum card.kt
+│   │   │   ├── MomentumFab.kt
+│   │   │   └── MomentumTopBar.kt
+│   │   │
+│   │   └── theme
+│   │       ├── Color.kt
+│   │       ├── Theme.kt
+│   │       └── Type.kt
+│   │
+│   └── util
+│       ├── Constants.kt
+│       └── DateTimeUnits.kt
+│
+├── data
+│   ├── local
+│   │   ├── dao
+│   │   │   ├── CompletionDao.kt
+│   │   │   ├── FocusSessionDao.kt
+│   │   │   ├── HabitDao.kt
+│   │   │   ├── ProductivityRecordDao.kt
+│   │   │   ├── RecurringTaskDao.kt
+│   │   │   └── TaskDao.kt
+│   │   │
+│   │   ├── database
+│   │   │   └── MomentumDatabase.kt
+│   │   │
+│   │   ├── entity
+│   │   │   ├── CompletionEntity.kt
+│   │   │   ├── DailyTaskEntity.kt
+│   │   │   ├── FocusSessionEntity.kt
+│   │   │   ├── HabitEntity.kt
+│   │   │   ├── ProductivityRecordEntity.kt
+│   │   │   ├── RecurringTaskEntity.kt
+│   │   │   └── TaskEntity.kt
+│   │   │
+│   │   ├── mapper
+│   │   │   ├── CompletionMapper.kt
+│   │   │   ├── FocusSessionMapper.kt
+│   │   │   ├── HabitMapper.kt
+│   │   │   ├── ProductivityRecordMapper.kt
+│   │   │   └── TaskMapper.kt
+│   │   │
+│   │   └── RecurringTaskGenerator
+│   │
+│   ├── remote
+│   │   ├── datasource
+│   │   │   └── RemoteDataSource.kt
+│   │   ├── dto
+│   │   │   ├── FocusSessionDto.kt
+│   │   │   ├── HabitDto.kt
+│   │   │   ├── ProductivityRecordDto.kt
+│   │   │   └── TaskDao.kt
+│   │   └── mapper
+│   │       └── RemoteMapper.kt
+│   │
+│   └── repository
+│       ├── FocusRepository.kt
+│       ├── HabitRepository.kt
+│       ├── ProductivityRepository.kt
+│       └── TaskRepository.kt
+│
+├── domain
+│   ├── model
+│   │   ├── Completion.kt
+│   │   ├── FocusSession.kt
+│   │   ├── Habit.kt
+│   │   ├── ProductivityInsight.kt
+│   │   ├── ProductivityRecord.kt
+│   │   ├── Recommendation.kt
+│   │   └── Task.kt
+│   │
+│   ├── productivity
+│   │   ├── analytics
+│   │   │   └── ProductivityAnalysisEngine.kt
+│   │   ├── momentum
+│   │   │   └── MomentumScoreEngine.kt
+│   │   ├── planning
+│   │   │   └── AdaptivePlanningEngine.kt
+│   │   ├── prioritization
+│   │   │   └── TaskPriorityEngine.kt
+│   │   ├── recommendation
+│   │   │   └── RecommendationEngine.kt
+│   │   └── recovery
+│   │       └── MissedTaskRecoveryEngine.kt
+│   │
+│   ├── repository
+│   │   ├── FocusRepository.kt
+│   │   ├── HabitRepository.kt
+│   │   ├── ProductivityRepository.kt
+│   │   └── TaskRepository.kt
+│   │
+│   └── usecase
+│       ├── GetHabitUseCase.kt
+│       ├── UpdateHabitUseCase.kt
+│       ├── AddHabitUseCase.kt
+│       ├── AddTaskUseCase.kt
+│       ├── CompleteFocusSessionUseCase.kt
+│       ├── CompleteHabitUseCase.kt
+│       ├── CompleteTaskUseCase.kt
+│       ├── DeleteHabitUseCase.kt
+│       ├── DeleteTaskUseCase.kt
+│       ├── GetFocusSessionsUseCase.kt
+│       ├── GetProductivityDataUseCase.kt
+│       ├── GetTasksUseCase.kt
+│       ├── StartFocusSessionUseCase.kt
+│       └── UpdateTaskUseCase.kt
+│
+├── feature
+│   ├── analytics
+│   │   ├── AnalyticsScreen.kt
+│   │   └── AnalyticsViewModel.kt
+│   │
+│   ├── focus
+│   │   ├── FocusScreen.kt
+│   │   └── FocusViewmodel.kt
+│   │
+│   ├── habits
+│   │   ├── AddHabitScreen.kt
+│   │   ├── HabitItem.kt
+│   │   ├── HabitsScreen.kt
+│   │   └── HabitViewModel.kt
+│   │
+│   ├── home
+│   │   ├── HomeScreen.kt
+│   │   └── HomeViewModel.kt
+│   │
+│   ├── onboarding
+│   │   ├── OnboardingScreen.kt
+│   │   └── OnboardingViewModel.kt
+│   │
+│   ├── profile
+│   │   ├── ProfileScreen.kt
+│   │   └── ProfileViewModel.kt
+│   │
+│   ├── recommendation
+│   │   ├── RecommendationScreen.kt
+│   │   └── RecommendationViewModel.kt
+│   │
+│   ├── settings
+│   │   ├── SettingScreen.kt
+│   │   └── SettingsViewModel.kt
+│   │
+│   └── tasks
+│       ├── AddTaskScreen.kt
+│       ├── TaskItem.kt
+│       ├── TasksScreen.kt
+│       └── TaskViewModel.kt
+│
+├── notification
+│   ├── manager
+│   │   └── MomentumNotificationManager.kt
+│   ├── receiver
+│   │   └── ReminderReceiver.kt
+│   └── scheduler
+│       └── ReminderScheduler.kt
+│
+├── viewmodel
+│   └── TaskViewModel.kt
+│
+└── MainActivity.kt
 ```
 
----
+## 📥 Installation
 
-## 🎓 Academic Project
+You can install Momentum on your Android device using either of the following methods.
 
-**Project:** Momentum – An Adaptive Personal Productivity and Task Management System
+### Method 1: Install using the APK
 
-**Program:** B.Tech Computer Science and Engineering
+If an APK is available in the project's GitHub Releases:
 
-**Institution:** Greater Noida Institute of Technology - IPU
+1. Open the Momentum GitHub repository.
+2. Navigate to the **Releases** section.
+3. Open the latest release, **v1.0**.
+4. Download the APK file.
+5. Transfer it to your Android device if downloaded on a computer.
+6. Open the downloaded APK on your device.
+7. If prompted, allow your browser or file manager to install unknown apps.
+8. Tap **Install**.
+9. Open Momentum and start organizing your productivity.
 
-This project is being developed as a B.Tech CSE minor project.
+> Only install APK files from the official project repository or another trusted source.
 
----
+### Method 2: Build and install using Android Studio
 
-## 🚧 Project Status
+1. Clone the repository:
 
-**Current Status:** Initial architecture setup
+```bash
+git clone https://github.com/YOUR_USERNAME/Momentum.git
+```
 
-The project structure and architectural foundation have been established. Implementation of the individual layers and features is currently in progress.
+2. Open Android Studio.
+3. Select **Open** and choose the cloned project folder.
+4. Allow Gradle to sync and download the required dependencies.
+5. Connect your Android device using USB debugging, or start an Android emulator.
+6. Select the target device.
+7. Click the **Run ▶** button.
 
----
+Android Studio will build and install Momentum on the selected device.
 
-## 🔮 Future Enhancements
+### Generate an APK manually
 
-Possible future enhancements include:
+To generate a debug APK, run:
 
-* Advanced AI-assisted productivity
-* Natural-language planning
-* Intelligent task decomposition
-* Machine-learning-based behavioral prediction
-* Calendar integration
-* Web access
-* Voice-based task management
-* Personalized productivity coaching
-* Advanced privacy-preserving intelligence
-* Data export and backup
+```bash
+./gradlew assembleDebug
+```
 
----
+On Windows:
 
-## 📌 Note
+```bash
+gradlew.bat assembleDebug
+```
 
-Momentum is designed around the idea that productivity is more than maintaining a list of tasks. The system aims to help users understand their work patterns, make better decisions about what to do next, and continuously improve their productivity habits.
+The generated APK is normally located at:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+For a release APK, use Android Studio's **Build → Generate Signed Bundle / APK** option and follow the signing process.
+
+> A release APK should be signed before distribution. Keep your signing credentials private and never commit them to GitHub.
+
+## 📱 Application Details
+
+| Property | Value |
+| Application Name | Momentum |
+| Package Name | `com.example.momentum` |
+| Version | 1.0 |
+| Platform | Android |
+| Development Language | Kotlin |
+| UI Framework | Jetpack Compose |
+| Database | Room |
+
+## 🔮 Future Improvements
+
+Potential enhancements for upcoming versions include:
+
+- Interactive first-time user tutorials.
+- Enhanced productivity analytics.
+- More adaptive task scheduling.
+- Advanced habit tracking.
+- Improved focus session experience.
+- Enhanced productivity scoring.
+- Additional personalization options.
+
+## 🤝 Contributing
+
+Contributions, suggestions, and feedback are welcome.
+
+If you would like to contribute:
+
+1. Fork this repository.
+2. Create a new feature branch.
+3. Make your changes.
+4. Test your implementation.
+5. Submit a Pull Request.
+
+## 👨‍💻 Developer
+
+**Momentum** is developed as an Android application project focused on personal productivity, intelligent task management, and adaptive planning.
+
+## 📄 License
+
+Add a license to this repository before permitting reuse or redistribution. Until then, all rights are reserved by the copyright holder.
+
+**Plan. Prioritize. Execute. Track. Analyze. Adapt.**
+
+### Make every day count with Momentum. 🚀
