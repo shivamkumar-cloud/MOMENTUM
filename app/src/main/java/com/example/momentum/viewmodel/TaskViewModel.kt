@@ -25,11 +25,11 @@ import java.util.Locale
 
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val taskDao =
-        MomentumDatabase.getDatabase(application).taskDao()
+    // Use one database instance.
+    private val database = MomentumDatabase.getDatabase(application)
 
-    private val recurringTaskDao =
-        MomentumDatabase.getDatabase(application).recurringTaskDao()
+    private val taskDao = database.taskDao()
+    private val recurringTaskDao = database.recurringTaskDao()
 
     private val prioritizeTasksUseCase = PrioritizeTasksUseCase()
 
@@ -37,6 +37,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         "momentum_user",
         Context.MODE_PRIVATE
     )
+
+    private val appContext: Application
+        get() = getApplication()
+
+    // ---------------------------------------------------------
+    // TASK STATE
+    // ---------------------------------------------------------
 
     // All tasks from the database.
     val tasks: StateFlow<List<TaskEntity>> =
@@ -77,7 +84,42 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = emptyList()
         )
 
-    // Returns today's local date.
+    // ---------------------------------------------------------
+    // RECURRING TASK STATE
+    // ---------------------------------------------------------
+
+    // Includes both active and paused recurring rules.
+    val recurringTasks: StateFlow<List<RecurringTaskEntity>> =
+        recurringTaskDao.observeAllRecurringTasks().stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    // Number of active recurring rules.
+    val activeRecurringTaskCount: StateFlow<Int> =
+        recurringTasks.map { rules ->
+            rules.count { it.isActive }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    // Number of paused recurring rules.
+    val pausedRecurringTaskCount: StateFlow<Int> =
+        recurringTasks.map { rules ->
+            rules.count { !it.isActive }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    // ---------------------------------------------------------
+    // DATE AND NOTIFICATION HELPERS
+    // ---------------------------------------------------------
+
     private fun getTodayDate(): String {
         return SimpleDateFormat(
             "yyyy-MM-dd",
@@ -97,7 +139,10 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         return preferences.getBoolean("notifications_enabled", true)
     }
 
-    // Add a regular task.
+    // ---------------------------------------------------------
+    // REGULAR TASK OPERATIONS
+    // ---------------------------------------------------------
+
     fun addTask(
         title: String,
         priority: String = "Medium",
@@ -106,10 +151,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         val cleanTitle = title.trim()
         if (cleanTitle.isBlank()) return
 
-        val validPriority = when (priority) {
-            "High", "Medium", "Low" -> priority
-            else -> "Medium"
-        }
+        val validPriority = validatePriority(priority)
 
         viewModelScope.launch {
             val today = getTodayDate()
@@ -129,14 +171,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 .apply()
 
             if (areNotificationsEnabled()) {
-                val context = getApplication<Application>()
 
                 // A task has been added, so planning reminders are no longer needed.
-                ReminderScheduler.cancelPlanningRemindersForToday(context)
+                ReminderScheduler.cancelPlanningRemindersForToday(appContext)
 
                 // Remind the user about this task after two hours.
                 ReminderScheduler.scheduleTaskFollowUp(
-                    context = context,
+                    context = appContext,
                     taskId = taskId,
                     taskTitle = cleanTitle
                 )
@@ -147,19 +188,18 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     // Complete or reopen a task.
     fun toggleTask(task: TaskEntity) {
         viewModelScope.launch {
+
             val updatedTask = task.copy(
                 isCompleted = !task.isCompleted
             )
 
             taskDao.updateTask(updatedTask)
 
-            val context = getApplication<Application>()
-
             if (updatedTask.isCompleted) {
 
                 // Cancel the follow-up when the task is completed.
                 ReminderScheduler.cancelTaskFollowUp(
-                    context,
+                    appContext,
                     task.id
                 )
 
@@ -170,9 +210,9 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 // If reopened, schedule a fresh follow-up.
                 if (areNotificationsEnabled()) {
                     ReminderScheduler.scheduleTaskFollowUp(
-                        context,
-                        task.id,
-                        task.title
+                        context = appContext,
+                        taskId = task.id,
+                        taskTitle = task.title
                     )
                 }
             }
@@ -182,20 +222,24 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     // Delete a task and cancel its scheduled follow-up.
     fun deleteTask(task: TaskEntity) {
         viewModelScope.launch {
+
             taskDao.deleteTask(task)
 
             ReminderScheduler.cancelTaskFollowUp(
-                getApplication(),
+                appContext,
                 task.id
             )
         }
     }
 
-    // Send a completion notification and suggest the next task.
+    // ---------------------------------------------------------
+    // COMPLETION NOTIFICATION
+    // ---------------------------------------------------------
+
     private suspend fun sendCompletionNotification() {
+
         if (!areNotificationsEnabled()) return
 
-        val context = getApplication<Application>()
         val today = getTodayDate()
 
         val todayTasks = taskDao.observeAllTasks()
@@ -226,14 +270,14 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             val completionKey = "completion_notified_$today"
 
             // No evening reminders are needed when all today's tasks are complete.
-            ReminderScheduler.cancelEveningRemindersForToday(context)
+            ReminderScheduler.cancelEveningRemindersForToday(appContext)
 
             // Avoid sending the same completion notification repeatedly.
             if (!preferences.getBoolean(completionKey, false)) {
 
                 val notificationSent =
                     MomentumNotificationManager.showNotification(
-                        context,
+                        appContext,
                         "You did it! 🏆",
                         "Every task on today's list is complete. Take a moment to appreciate your effort. Consistency is how great progress is built.",
                         3000
@@ -253,7 +297,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             val nextTask = pendingTasks.first()
 
             MomentumNotificationManager.showNotification(
-                context,
+                appContext,
                 "Well done! 🎯",
                 "One more task completed! Your next priority is \"${nextTask.title}\". Keep that momentum going.",
                 3001
@@ -261,7 +305,33 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Add a daily recurring task.
+    // ---------------------------------------------------------
+    // RECURRING TASK VALIDATION
+    // ---------------------------------------------------------
+
+    private fun validatePriority(priority: String): String {
+        return when (priority) {
+            "High", "Medium", "Low" -> priority
+            else -> "Medium"
+        }
+    }
+
+    private fun validateDueTime(dueTime: String?): String? {
+
+        val cleanTime = dueTime
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+
+        return cleanTime.takeIf {
+            Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(it)
+        }
+    }
+
+    // ---------------------------------------------------------
+    // ADD RECURRING TASK
+    // ---------------------------------------------------------
+
     fun addRecurringTask(
         title: String,
         priority: String = "Medium",
@@ -271,20 +341,22 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         val cleanTitle = title.trim()
         if (cleanTitle.isBlank()) return
 
-        val validPriority = when (priority) {
-            "High", "Medium", "Low" -> priority
-            else -> "Medium"
-        }
-
         if (repeatType != "Daily") return
 
+        val validPriority = validatePriority(priority)
+        val validDueTime = validateDueTime(dueTime)
+
+        // Reject an invalid non-empty time rather than silently saving it as null.
+        if (!dueTime.isNullOrBlank() && validDueTime == null) return
+
         viewModelScope.launch {
+
             recurringTaskDao.insertRecurringTask(
                 RecurringTaskEntity(
                     title = cleanTitle,
                     priority = validPriority,
                     repeatType = repeatType,
-                    dueTime = dueTime
+                    dueTime = validDueTime
                 )
             )
 
@@ -294,6 +366,70 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             )
 
             generator.generateDailyOccurrences()
+        }
+    }
+
+    // ---------------------------------------------------------
+    // PAUSE RECURRING TASK
+    // ---------------------------------------------------------
+
+    fun pauseRecurringTask(id: Long) {
+        viewModelScope.launch {
+            recurringTaskDao.deactivateRecurringTask(id)
+        }
+    }
+
+    // ---------------------------------------------------------
+    // RESUME RECURRING TASK
+    // ---------------------------------------------------------
+
+    fun resumeRecurringTask(id: Long) {
+        viewModelScope.launch {
+            recurringTaskDao.activateRecurringTask(id)
+        }
+    }
+
+    // ---------------------------------------------------------
+    // EDIT RECURRING TASK
+    // ---------------------------------------------------------
+
+    fun updateRecurringTask(
+        id: Long,
+        title: String,
+        priority: String,
+        dueTime: String?
+    ) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isBlank()) return
+
+        val validPriority = validatePriority(priority)
+        val validDueTime = validateDueTime(dueTime)
+
+        if (!dueTime.isNullOrBlank() && validDueTime == null) return
+
+        viewModelScope.launch {
+
+            val existingTask =
+                recurringTaskDao.getRecurringTaskById(id)
+                    ?: return@launch
+
+            recurringTaskDao.updateRecurringTask(
+                existingTask.copy(
+                    title = cleanTitle,
+                    priority = validPriority,
+                    dueTime = validDueTime
+                )
+            )
+        }
+    }
+
+    // ---------------------------------------------------------
+    // DELETE RECURRING TASK
+    // ---------------------------------------------------------
+
+    fun deleteRecurringTask(id: Long) {
+        viewModelScope.launch {
+            recurringTaskDao.deleteRecurringTask(id)
         }
     }
 }

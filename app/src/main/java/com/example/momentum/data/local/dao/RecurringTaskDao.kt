@@ -12,7 +12,16 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface RecurringTaskDao {
 
-    // Observe all active recurring-task rules.
+    // Observe all recurring rules, including paused rules.
+    @Query(
+        """
+        SELECT * FROM recurring_tasks
+        ORDER BY createdAt DESC
+        """
+    )
+    fun observeAllRecurringTasks(): Flow<List<RecurringTaskEntity>>
+
+    // Observe only active recurring rules.
     @Query(
         """
         SELECT * FROM recurring_tasks
@@ -22,7 +31,7 @@ interface RecurringTaskDao {
     )
     fun observeActiveRecurringTasks(): Flow<List<RecurringTaskEntity>>
 
-    // Retrieve active recurring rules for daily generation.
+    // Retrieve active rules for daily task generation.
     @Query(
         """
         SELECT * FROM recurring_tasks
@@ -32,7 +41,7 @@ interface RecurringTaskDao {
     )
     suspend fun getActiveRecurringTasksOnce(): List<RecurringTaskEntity>
 
-    // Observe a particular recurring rule.
+    // Retrieve a recurring rule by ID.
     @Query(
         "SELECT * FROM recurring_tasks WHERE id = :id LIMIT 1"
     )
@@ -40,23 +49,39 @@ interface RecurringTaskDao {
         id: Long
     ): RecurringTaskEntity?
 
-    // Save a new recurring-task rule.
+    // Insert a new recurring rule.
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertRecurringTask(
         task: RecurringTaskEntity
     ): Long
 
-    // Update an existing recurring-task rule.
+    // Update an existing recurring rule.
     @Update
     suspend fun updateRecurringTask(
         task: RecurringTaskEntity
     )
 
-    // Stop future occurrences without deleting the rule.
+    // Pause a recurring rule.
     @Query(
         "UPDATE recurring_tasks SET isActive = 0 WHERE id = :id"
     )
     suspend fun deactivateRecurringTask(
+        id: Long
+    )
+
+    // Resume a paused recurring rule.
+    @Query(
+        "UPDATE recurring_tasks SET isActive = 1 WHERE id = :id"
+    )
+    suspend fun activateRecurringTask(
+        id: Long
+    )
+
+    // Permanently delete a recurring rule.
+    @Query(
+        "DELETE FROM recurring_tasks WHERE id = :id"
+    )
+    suspend fun deleteRecurringTask(
         id: Long
     )
 }
