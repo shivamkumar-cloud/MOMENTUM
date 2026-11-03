@@ -1,78 +1,129 @@
-# Momentum 🚀
-### Adaptive Personal Productivity & Task Management Android Application
+# 🚀 Momentum
+### Your Day. Your Priorities. Your Momentum.
 
-**Momentum** is a personal productivity and task management application designed to help users plan their work, prioritize important tasks, maintain productive habits, and track their progress.
+<p align="center">
+  <strong>An Adaptive Personal Productivity & Task Management Android Application</strong>
+</p>
 
-Built with **Kotlin and Jetpack Compose**, Momentum follows a structured architecture with a focus on modularity, maintainability, and offline-first functionality.
+<p align="center">
+  <a href="https://github.com/shivamkumar-cloud/MOMENTUM/releases/tag/v1.0">
+    <img src="https://img.shields.io/badge/Download-v1.0-2EA44F?style=for-the-badge&logo=android&logoColor=white" alt="Download Momentum v1.0">
+  </a>
+  <a href="https://github.com/shivamkumar-cloud/MOMENTUM">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub Repository">
+  </a>
+</p>
 
-> **Version:** 1.0  
-> **Platform:** Android  
-> **Language:** Kotlin  
-> **Package:** `com.example.momentum`
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android">
+  <img src="https://img.shields.io/badge/Language-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  <img src="https://img.shields.io/badge/Design-Material%203-6750A4?style=flat-square" alt="Material 3">
+  <img src="https://img.shields.io/badge/Version-1.0-blue?style=flat-square" alt="Version 1.0">
+</p>
 
 ---
 
-## ✨ Features
+## ✨ About Momentum
 
-### 1. Task Management
+**Momentum** is a personal productivity and task management application built to help people take control of their daily work, focus on important tasks, develop consistent habits, and understand their productivity.
+
+Instead of simply maintaining a to-do list, Momentum aims to make productivity more structured through task prioritization, recurring schedules, recommendations, and progress tracking.
+
+Whether you're managing everyday responsibilities or working toward long-term goals, Momentum helps you bring more structure to your day.
+
+> **Plan. Prioritize. Execute. Track. Analyze. Adapt.**
+
+---
+
+## 📥 Download Momentum
+
+<p align="center">
+  <a href="https://github.com/shivamkumar-cloud/MOMENTUM/releases/tag/v1.0">
+    <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20MOMENTUM%20v1.0-Get%20for%20Android-2EA44F?style=for-the-badge" alt="Download Momentum">
+  </a>
+</p>
+
+**Latest Release:** [Momentum v1.0 — First Official Release](https://github.com/shivamkumar-cloud/MOMENTUM/releases/tag/v1.0)
+
+### Installation
+
+1. Open the [Momentum v1.0 Release](https://github.com/shivamkumar-cloud/MOMENTUM/releases/tag/v1.0).
+2. Download `Momentum-v1.0.apk` from the Assets section.
+3. Transfer the APK to your Android device if necessary.
+4. Open the downloaded APK.
+5. Allow installation from the selected source if Android prompts you.
+6. Tap **Install** and launch Momentum.
+
+> **Note:** Only download the APK from the official repository release page.
+
+---
+
+## 🧭 Explore the Project
+
+<details open>
+<summary><strong>✨ Features</strong></summary>
+
+### 1. 📝 Task Management
 - Create and manage daily tasks.
-- Set task priorities: Low, Medium, and High.
+- Assign Low, Medium, and High priorities.
 - Set due dates and track deadlines.
 - Mark tasks as completed or pending.
-- Delete tasks.
+- Edit and delete tasks.
 - Filter tasks by All, Pending, Completed, and Overdue.
 
-### 2. Recurring Task Management
+### 2. 🔁 Recurring Task Management
 - Create recurring tasks.
 - Configure daily recurring schedules.
-- Set daily due times.
-- View all recurring task rules.
-- Pause and resume recurring tasks.
-- Edit recurring task details.
-- Delete recurring task rules while preserving previously generated task occurrences.
+- Set due times for recurring tasks.
+- View recurring task rules.
+- Pause and resume recurring schedules.
+- Edit and delete recurring task rules.
+- Preserve previously generated task occurrences when recurring rules are deleted.
 
-### 3. Smart Task Prioritization
-- Automatically calculate task priority scores.
-- Organize tasks based on their importance and scheduling information.
-- Help users identify which tasks need attention first.
+### 3. 🧠 Smart Task Prioritization
+- Calculate task priority scores.
+- Organize tasks using importance and scheduling information.
+- Help identify tasks that need attention first.
 
-### 4. Productivity Dashboard
+### 4. 📊 Productivity Dashboard
 - View daily productivity statistics.
 - Track completed and remaining tasks.
 - Monitor task completion percentages.
 - View recommended next actions.
 
-### 5. Smart Recommendations
+### 5. 💡 Smart Recommendations
 - Generate productivity recommendations.
 - Display recommendations with explanations.
-- Help users decide what to focus on next.
+- Help determine what to focus on next.
 
-### 6. Productivity Tracking & Analytics
+### 6. 📈 Productivity Tracking & Analytics
 - Track task completion.
 - Monitor productivity records.
 - Analyze productivity trends.
 - Support productivity insights and performance tracking.
 
-### 7. Notifications & Reminders
+### 7. 🔔 Notifications & Reminders
 - Task reminder notifications.
 - Completion notifications.
 - Scheduled reminders.
 - Notification permission handling.
 
-### 8. Profile & Settings
+### 8. 👤 Profile & Settings
 - Dedicated profile section.
 - Application settings.
 - Notification-related configuration.
 
----
+</details>
 
-## 🛠️ Technology Stack
+<details>
+<summary><strong>🛠️ Technology Stack</strong></summary>
 
 | Technology | Purpose |
 |---|---|
 | Kotlin | Primary programming language |
-| Jetpack Compose | Modern declarative UI |
-| Material 3 | UI components and design |
+| Jetpack Compose | Declarative Android UI |
+| Material 3 | Modern UI components and design |
 | Room Database | Local data persistence |
 | Kotlin Coroutines | Asynchronous operations |
 | Kotlin Flow | Reactive data streams |
@@ -80,236 +131,116 @@ Built with **Kotlin and Jetpack Compose**, Momentum follows a structured archite
 | Android SDK | Android application development |
 | Git & GitHub | Version control and collaboration |
 
----
+</details>
 
-## 🏗️ Project Architecture
+<details>
+<summary><strong>🏗️ Project Architecture</strong></summary>
 
-Momentum follows a modular, layered architecture that separates UI, business logic, data management, and application services.
+Momentum follows a layered architecture that separates UI, business logic, data management, and application services.
 
 ```text
 com.example.momentum
 │
 ├── core
 │   ├── common
-│   │   ├── Result.kt
-│   │   └── UiState.kt
-│   │
 │   ├── navigation
-│   │   ├── MomentumNavigation.kt
-│   │   └── screen.kt
-│   │
 │   ├── ui
 │   │   ├── components
-│   │   │   ├── EmptyState.kt
-│   │   │   ├── LoadingView.kt
-│   │   │   ├── MomentumButtonBar.kt
-│   │   │   ├── MomentumButton.kt
-│   │   │   ├── Momentum card.kt
-│   │   │   ├── MomentumFab.kt
-│   │   │   └── MomentumTopBar.kt
-│   │   │
 │   │   └── theme
-│   │       ├── Color.kt
-│   │       ├── Theme.kt
-│   │       └── Type.kt
-│   │
 │   └── util
-│       ├── Constants.kt
-│       └── DateTimeUnits.kt
 │
 ├── data
 │   ├── local
 │   │   ├── dao
-│   │   │   ├── CompletionDao.kt
-│   │   │   ├── FocusSessionDao.kt
-│   │   │   ├── HabitDao.kt
-│   │   │   ├── ProductivityRecordDao.kt
-│   │   │   ├── RecurringTaskDao.kt
-│   │   │   └── TaskDao.kt
-│   │   │
 │   │   ├── database
-│   │   │   └── MomentumDatabase.kt
-│   │   │
 │   │   ├── entity
-│   │   │   ├── CompletionEntity.kt
-│   │   │   ├── DailyTaskEntity.kt
-│   │   │   ├── FocusSessionEntity.kt
-│   │   │   ├── HabitEntity.kt
-│   │   │   ├── ProductivityRecordEntity.kt
-│   │   │   ├── RecurringTaskEntity.kt
-│   │   │   └── TaskEntity.kt
-│   │   │
 │   │   ├── mapper
-│   │   │   ├── CompletionMapper.kt
-│   │   │   ├── FocusSessionMapper.kt
-│   │   │   ├── HabitMapper.kt
-│   │   │   ├── ProductivityRecordMapper.kt
-│   │   │   └── TaskMapper.kt
-│   │   │
 │   │   └── RecurringTaskGenerator
-│   │
 │   ├── remote
 │   │   ├── datasource
-│   │   │   └── RemoteDataSource.kt
 │   │   ├── dto
-│   │   │   ├── FocusSessionDto.kt
-│   │   │   ├── HabitDto.kt
-│   │   │   ├── ProductivityRecordDto.kt
-│   │   │   └── TaskDao.kt
 │   │   └── mapper
-│   │       └── RemoteMapper.kt
-│   │
 │   └── repository
-│       ├── FocusRepository.kt
-│       ├── HabitRepository.kt
-│       ├── ProductivityRepository.kt
-│       └── TaskRepository.kt
 │
 ├── domain
 │   ├── model
-│   │   ├── Completion.kt
-│   │   ├── FocusSession.kt
-│   │   ├── Habit.kt
-│   │   ├── ProductivityInsight.kt
-│   │   ├── ProductivityRecord.kt
-│   │   ├── Recommendation.kt
-│   │   └── Task.kt
-│   │
 │   ├── productivity
 │   │   ├── analytics
-│   │   │   └── ProductivityAnalysisEngine.kt
 │   │   ├── momentum
-│   │   │   └── MomentumScoreEngine.kt
 │   │   ├── planning
-│   │   │   └── AdaptivePlanningEngine.kt
 │   │   ├── prioritization
-│   │   │   └── TaskPriorityEngine.kt
 │   │   ├── recommendation
-│   │   │   └── RecommendationEngine.kt
 │   │   └── recovery
-│   │       └── MissedTaskRecoveryEngine.kt
-│   │
 │   ├── repository
-│   │   ├── FocusRepository.kt
-│   │   ├── HabitRepository.kt
-│   │   ├── ProductivityRepository.kt
-│   │   └── TaskRepository.kt
-│   │
 │   └── usecase
-│       ├── GetHabitUseCase.kt
-│       ├── UpdateHabitUseCase.kt
-│       ├── AddHabitUseCase.kt
-│       ├── AddTaskUseCase.kt
-│       ├── CompleteFocusSessionUseCase.kt
-│       ├── CompleteHabitUseCase.kt
-│       ├── CompleteTaskUseCase.kt
-│       ├── DeleteHabitUseCase.kt
-│       ├── DeleteTaskUseCase.kt
-│       ├── GetFocusSessionsUseCase.kt
-│       ├── GetProductivityDataUseCase.kt
-│       ├── GetTasksUseCase.kt
-│       ├── StartFocusSessionUseCase.kt
-│       └── UpdateTaskUseCase.kt
 │
 ├── feature
 │   ├── analytics
-│   │   ├── AnalyticsScreen.kt
-│   │   └── AnalyticsViewModel.kt
-│   │
 │   ├── focus
-│   │   ├── FocusScreen.kt
-│   │   └── FocusViewmodel.kt
-│   │
 │   ├── habits
-│   │   ├── AddHabitScreen.kt
-│   │   ├── HabitItem.kt
-│   │   ├── HabitsScreen.kt
-│   │   └── HabitViewModel.kt
-│   │
 │   ├── home
-│   │   ├── HomeScreen.kt
-│   │   └── HomeViewModel.kt
-│   │
 │   ├── onboarding
-│   │   ├── OnboardingScreen.kt
-│   │   └── OnboardingViewModel.kt
-│   │
 │   ├── profile
-│   │   ├── ProfileScreen.kt
-│   │   └── ProfileViewModel.kt
-│   │
 │   ├── recommendation
-│   │   ├── RecommendationScreen.kt
-│   │   └── RecommendationViewModel.kt
-│   │
 │   ├── settings
-│   │   ├── SettingScreen.kt
-│   │   └── SettingsViewModel.kt
-│   │
 │   └── tasks
-│       ├── AddTaskScreen.kt
-│       ├── TaskItem.kt
-│       ├── TasksScreen.kt
-│       └── TaskViewModel.kt
 │
 ├── notification
 │   ├── manager
-│   │   └── MomentumNotificationManager.kt
 │   ├── receiver
-│   │   └── ReminderReceiver.kt
 │   └── scheduler
-│       └── ReminderScheduler.kt
 │
 ├── viewmodel
-│   └── TaskViewModel.kt
 │
 └── MainActivity.kt
 ```
 
-## 📥 Installation
+### Architecture responsibilities
 
-You can install Momentum on your Android device using either of the following methods.
+| Layer | Responsibility |
+|---|---|
+| Core | Shared UI components, navigation, themes, and utilities |
+| Data | Local persistence, data sources, entities, and repositories |
+| Domain | Business models, use cases, and productivity logic |
+| Feature | Individual application screens and ViewModels |
+| Notification | Notification management, receivers, and scheduling |
 
-### Method 1: Install using the APK
+</details>
 
-If an APK is available in the project's GitHub Releases:
+<details>
+<summary><strong>💻 Build from Source</strong></summary>
 
-1. Open the Momentum GitHub repository.
-2. Navigate to the **Releases** section.
-3. Open the latest release, **v1.0**.
-4. Download the APK file.
-5. Transfer it to your Android device if downloaded on a computer.
-6. Open the downloaded APK on your device.
-7. If prompted, allow your browser or file manager to install unknown apps.
-8. Tap **Install**.
-9. Open Momentum and start organizing your productivity.
+Want to explore the source code or run Momentum locally?
 
-> Only install APK files from the official project repository or another trusted source.
+### Prerequisites
 
-### Method 2: Build and install using Android Studio
+- Android Studio
+- Android SDK
+- Kotlin support
+- Git
+- An Android device or emulator
 
-1. Clone the repository:
-
-```bash
-git clone https://github.com/YOUR_USERNAME/Momentum.git
-```
-
-2. Open Android Studio.
-3. Select **Open** and choose the cloned project folder.
-4. Allow Gradle to sync and download the required dependencies.
-5. Connect your Android device using USB debugging, or start an Android emulator.
-6. Select the target device.
-7. Click the **Run ▶** button.
-
-Android Studio will build and install Momentum on the selected device.
-
-### Generate an APK manually
-
-To generate a debug APK, run:
+### 1. Clone the repository
 
 ```bash
-./gradlew assembleDebug
+git clone https://github.com/shivamkumar-cloud/MOMENTUM.git
 ```
+
+### 2. Open the project
+
+Open the cloned `MOMENTUM` folder in Android Studio.
+
+### 3. Sync Gradle
+
+Allow Android Studio to sync Gradle and download the required dependencies.
+
+### 4. Run the application
+
+Connect an Android device with USB debugging enabled or start an emulator.
+
+Click the **Run ▶** button in Android Studio.
+
+### Build a Debug APK
 
 On Windows:
 
@@ -317,58 +248,97 @@ On Windows:
 gradlew.bat assembleDebug
 ```
 
-The generated APK is normally located at:
+On macOS/Linux:
+
+```bash
+./gradlew assembleDebug
+```
+
+The generated debug APK is normally located at:
 
 ```text
 app/build/outputs/apk/debug/app-debug.apk
 ```
-For a release APK, use Android Studio's **Build → Generate Signed Bundle / APK** option and follow the signing process.
 
-> A release APK should be signed before distribution. Keep your signing credentials private and never commit them to GitHub.
+### Generate a Release APK
 
-## 📱 Application Details
+In Android Studio, select:
 
-| Property | Value |
-| Application Name | Momentum |
-| Package Name | `com.example.momentum` |
-| Version | 1.0 |
-| Platform | Android |
-| Development Language | Kotlin |
-| UI Framework | Jetpack Compose |
-| Database | Room |
+`Build → Generate Signed Bundle / APK → APK`
 
-## 🔮 Future Improvements
+Follow the signing wizard to generate a signed release APK.
 
-Potential enhancements for upcoming versions include:
+> Keep your signing keystore and passwords private. Never commit them to GitHub.
 
-- Interactive first-time user tutorials.
-- Enhanced productivity analytics.
-- More adaptive task scheduling.
-- Advanced habit tracking.
-- Improved focus session experience.
-- Enhanced productivity scoring.
-- Additional personalization options.
+</details>
+
+---
+
+## 🗺️ Development Roadmap
+
+Momentum v1.0 establishes the first official release and its core productivity features.
+
+Potential improvements for future versions:
+
+- [ ] Interactive first-time user tutorial.
+- [ ] Enhanced productivity analytics.
+- [ ] More adaptive task scheduling.
+- [ ] Advanced habit tracking.
+- [ ] Improved focus session experience.
+- [ ] Enhanced productivity scoring.
+- [ ] Additional personalization options.
+
+---
 
 ## 🤝 Contributing
 
-Contributions, suggestions, and feedback are welcome.
+Ideas, suggestions, and contributions are welcome!
 
 If you would like to contribute:
 
 1. Fork this repository.
-2. Create a new feature branch.
+2. Create a feature branch.
+
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+
 3. Make your changes.
 4. Test your implementation.
-5. Submit a Pull Request.
+5. Commit your changes.
+
+   ```bash
+   git commit -m "feat: describe your changes"
+   ```
+
+6. Push your branch and submit a Pull Request.
+
+---
 
 ## 👨‍💻 Developer
 
-**Momentum** is developed as an Android application project focused on personal productivity, intelligent task management, and adaptive planning.
+**Momentum** is an Android application project focused on personal productivity, intelligent task management, and adaptive planning.
+
+**Developed by:** [Shivam Kumar](https://github.com/shivamkumar-cloud)
+
+**GitHub Repository:** [shivamkumar-cloud/MOMENTUM](https://github.com/shivamkumar-cloud/MOMENTUM)
+
+---
 
 ## 📄 License
 
-Add a license to this repository before permitting reuse or redistribution. Until then, all rights are reserved by the copyright holder.
+No open-source license has currently been specified for this repository. All rights are reserved by the copyright holder unless a license is added.
 
-**Plan. Prioritize. Execute. Track. Analyze. Adapt.**
+---
 
-### Make every day count with Momentum. 🚀
+<p align="center">
+  <strong>PLAN. PRIORITIZE. EXECUTE. TRACK. ANALYZE. ADAPT.</strong>
+</p>
+
+<h3 align="center">🚀 Make Every Day Count with Momentum.</h3>
+
+<p align="center">
+  <a href="https://github.com/shivamkumar-cloud/MOMENTUM">
+    ⭐ Star this repository if you find Momentum interesting!
+  </a>
+</p>
