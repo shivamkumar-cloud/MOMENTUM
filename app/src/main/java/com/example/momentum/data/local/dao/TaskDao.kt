@@ -102,4 +102,16 @@ interface TaskDao {
         scheduledDate: String,
         createdAt: Long = System.currentTimeMillis()
     )
+
+    // Observe completion timestamps for productivity analytics.
+    @Query(
+        """
+        SELECT completedAt FROM tasks
+        WHERE isCompleted = 1
+          AND completedAt IS NOT NULL
+        ORDER BY completedAt DESC
+        """
+    )
+    fun observeCompletionTimestamps(): Flow<List<Long>>
+
 }

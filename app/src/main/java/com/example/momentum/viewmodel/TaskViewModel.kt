@@ -20,12 +20,32 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+// ---------------------------------------------------------
+// ANALYTICS DATA MODELS
+// ---------------------------------------------------------
+
+data class WeeklyActivity(
+    val date: String,
+    val dayLabel: String,
+    val completedCount: Int,
+    val isToday: Boolean
+)
+
+data class StreakStats(
+    val currentStreak: Int,
+    val bestStreak: Int
+)
+
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
-    // Use one database instance.
+    // ---------------------------------------------------------
+    // DATABASE AND DEPENDENCIES
+    // ---------------------------------------------------------
+
     private val database = MomentumDatabase.getDatabase(application)
 
     private val taskDao = database.taskDao()
@@ -45,7 +65,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     // TASK STATE
     // ---------------------------------------------------------
 
-    // All tasks from the database.
     val tasks: StateFlow<List<TaskEntity>> =
         taskDao.observeAllTasks().stateIn(
             scope = viewModelScope,
@@ -53,7 +72,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = emptyList()
         )
 
-    // Tasks arranged according to the prioritization engine.
+    // Prioritized tasks.
     val prioritizedTasks: StateFlow<List<TaskEntity>> =
         tasks.map { taskEntities ->
 
@@ -85,10 +104,277 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         )
 
     // ---------------------------------------------------------
+    // GENERAL TASK STATISTICS
+    // ---------------------------------------------------------
+
+    val completedTaskCount: StateFlow<Int> =
+        tasks.map { taskList ->
+            taskList.count { it.isCompleted }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    val totalTaskCount: StateFlow<Int> =
+        tasks.map { taskList ->
+            taskList.size
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    val completionPercent: StateFlow<Int> =
+        tasks.map { taskList ->
+
+            if (taskList.isEmpty()) {
+                0
+            } else {
+                (
+                        taskList.count { it.isCompleted } * 100 /
+                                taskList.size
+                        )
+            }
+
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    // ---------------------------------------------------------
+    // COMPLETION TIMESTAMPS
+    // ---------------------------------------------------------
+
+    // Actual completion timestamps from Room.
+    val completionTimestamps: StateFlow<List<Long>> =
+        taskDao.observeCompletionTimestamps().stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    // ---------------------------------------------------------
+    // DATE HELPERS
+    // ---------------------------------------------------------
+
+    private fun getDateFormatter(): SimpleDateFormat {
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    }
+
+    private fun getTodayDate(): String {
+        return getDateFormatter().format(Date())
+    }
+
+    // Convert timestamp into the start of its local calendar day.
+    private fun getLocalDayStart(timestamp: Long): Long {
+
+        return Calendar.getInstance().apply {
+            timeInMillis = timestamp
+
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    // Supports older tasks without a scheduledDate.
+    private fun getTaskDate(task: TaskEntity): String {
+        return task.scheduledDate ?: getDateFormatter().format(
+            Date(task.createdAt)
+        )
+    }
+
+    // ---------------------------------------------------------
+    // WEEKLY PRODUCTIVITY ANALYTICS
+    // ---------------------------------------------------------
+
+    private fun calculateWeeklyActivity(
+        timestamps: List<Long>
+    ): List<WeeklyActivity> {
+
+        val dateFormatter = getDateFormatter()
+
+        // Count completed tasks for each local calendar date.
+        val completedByDate = timestamps
+            .groupingBy { timestamp ->
+                dateFormatter.format(Date(timestamp))
+            }
+            .eachCount()
+
+        val today = getTodayDate()
+
+        // Find Monday of the current week.
+        val calendar = Calendar.getInstance().apply {
+
+            firstDayOfWeek = Calendar.MONDAY
+
+            set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        // Generate Monday through Sunday.
+        return (0..6).map {
+
+            val date = dateFormatter.format(calendar.time)
+            val dayLabel = SimpleDateFormat(
+                "EEE",
+                Locale.US
+            ).format(calendar.time)
+
+            val activity = WeeklyActivity(
+                date = date,
+                dayLabel = dayLabel,
+                completedCount = completedByDate[date] ?: 0,
+                isToday = date == today
+            )
+
+            calendar.add(Calendar.DAY_OF_MONTH, 1)
+
+            activity
+        }
+    }
+
+    // Weekly activity StateFlow.
+    val weeklyActivity: StateFlow<List<WeeklyActivity>> =
+        completionTimestamps.map { timestamps ->
+            calculateWeeklyActivity(timestamps)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    // Total tasks completed during the current week.
+    val weeklyCompletedCount: StateFlow<Int> =
+        weeklyActivity.map { activity ->
+            activity.sumOf { it.completedCount }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    // ---------------------------------------------------------
+    // CURRENT AND BEST STREAK
+    // ---------------------------------------------------------
+
+    private fun calculateStreakStats(
+        timestamps: List<Long>
+    ): StreakStats {
+
+        if (timestamps.isEmpty()) {
+            return StreakStats(
+                currentStreak = 0,
+                bestStreak = 0
+            )
+        }
+
+        // Unique local calendar days with completed tasks.
+        val completedDays = timestamps
+            .map { getLocalDayStart(it) }
+            .distinct()
+            .sorted()
+
+        val completedDaySet = completedDays.toSet()
+
+        // Calculate best historical streak.
+        var bestStreak = 1
+        var runningStreak = 1
+
+        for (index in 1 until completedDays.size) {
+
+            val previousDay = completedDays[index - 1]
+            val currentDay = completedDays[index]
+
+            val expectedNextDay = Calendar.getInstance().apply {
+                timeInMillis = previousDay
+                add(Calendar.DAY_OF_MONTH, 1)
+            }.timeInMillis
+
+            if (currentDay == expectedNextDay) {
+                runningStreak++
+            } else {
+                runningStreak = 1
+            }
+
+            bestStreak = maxOf(bestStreak, runningStreak)
+        }
+
+        // Calculate current streak.
+        val today = getLocalDayStart(System.currentTimeMillis())
+
+        val yesterday = Calendar.getInstance().apply {
+            timeInMillis = today
+            add(Calendar.DAY_OF_MONTH, -1)
+        }.timeInMillis
+
+        // If no task was completed today, allow yesterday
+        // to keep the current streak alive.
+        var streakDate = when {
+            today in completedDaySet -> today
+            yesterday in completedDaySet -> yesterday
+            else -> return StreakStats(
+                currentStreak = 0,
+                bestStreak = bestStreak
+            )
+        }
+
+        var currentStreak = 0
+
+        while (streakDate in completedDaySet) {
+
+            currentStreak++
+
+            streakDate = Calendar.getInstance().apply {
+                timeInMillis = streakDate
+                add(Calendar.DAY_OF_MONTH, -1)
+            }.timeInMillis
+        }
+
+        return StreakStats(
+            currentStreak = currentStreak,
+            bestStreak = bestStreak
+        )
+    }
+
+    // Reactive streak statistics.
+    val streakStats: StateFlow<StreakStats> =
+        completionTimestamps.map { timestamps ->
+            calculateStreakStats(timestamps)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = StreakStats(
+                currentStreak = 0,
+                bestStreak = 0
+            )
+        )
+
+    val currentStreak: StateFlow<Int> =
+        streakStats.map { it.currentStreak }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    val bestStreak: StateFlow<Int> =
+        streakStats.map { it.bestStreak }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0
+        )
+
+    // ---------------------------------------------------------
     // RECURRING TASK STATE
     // ---------------------------------------------------------
 
-    // Includes both active and paused recurring rules.
     val recurringTasks: StateFlow<List<RecurringTaskEntity>> =
         recurringTaskDao.observeAllRecurringTasks().stateIn(
             scope = viewModelScope,
@@ -96,7 +382,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = emptyList()
         )
 
-    // Number of active recurring rules.
     val activeRecurringTaskCount: StateFlow<Int> =
         recurringTasks.map { rules ->
             rules.count { it.isActive }
@@ -106,7 +391,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = 0
         )
 
-    // Number of paused recurring rules.
     val pausedRecurringTaskCount: StateFlow<Int> =
         recurringTasks.map { rules ->
             rules.count { !it.isActive }
@@ -117,30 +401,15 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         )
 
     // ---------------------------------------------------------
-    // DATE AND NOTIFICATION HELPERS
+    // NOTIFICATION HELPERS
     // ---------------------------------------------------------
-
-    private fun getTodayDate(): String {
-        return SimpleDateFormat(
-            "yyyy-MM-dd",
-            Locale.US
-        ).format(Date())
-    }
-
-    // Supports older tasks without a scheduledDate.
-    private fun getTaskDate(task: TaskEntity): String {
-        return task.scheduledDate ?: SimpleDateFormat(
-            "yyyy-MM-dd",
-            Locale.US
-        ).format(Date(task.createdAt))
-    }
 
     private fun areNotificationsEnabled(): Boolean {
         return preferences.getBoolean("notifications_enabled", true)
     }
 
     // ---------------------------------------------------------
-    // REGULAR TASK OPERATIONS
+    // ADD TASK
     // ---------------------------------------------------------
 
     fun addTask(
@@ -148,12 +417,14 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         priority: String = "Medium",
         dueDate: Long? = null
     ) {
+
         val cleanTitle = title.trim()
         if (cleanTitle.isBlank()) return
 
         val validPriority = validatePriority(priority)
 
         viewModelScope.launch {
+
             val today = getTodayDate()
 
             val taskId = taskDao.insertTask(
@@ -165,17 +436,16 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
 
-            // Allow a new all-completed notification later today.
             preferences.edit()
                 .putBoolean("completion_notified_$today", false)
                 .apply()
 
             if (areNotificationsEnabled()) {
 
-                // A task has been added, so planning reminders are no longer needed.
-                ReminderScheduler.cancelPlanningRemindersForToday(appContext)
+                ReminderScheduler.cancelPlanningRemindersForToday(
+                    appContext
+                )
 
-                // Remind the user about this task after two hours.
                 ReminderScheduler.scheduleTaskFollowUp(
                     context = appContext,
                     taskId = taskId,
@@ -185,19 +455,30 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Complete or reopen a task.
+    // ---------------------------------------------------------
+    // COMPLETE OR REOPEN TASK
+    // ---------------------------------------------------------
+
     fun toggleTask(task: TaskEntity) {
+
         viewModelScope.launch {
 
+            val newCompletionStatus = !task.isCompleted
+
             val updatedTask = task.copy(
-                isCompleted = !task.isCompleted
+                isCompleted = newCompletionStatus,
+
+                completedAt = if (newCompletionStatus) {
+                    System.currentTimeMillis()
+                } else {
+                    null
+                }
             )
 
             taskDao.updateTask(updatedTask)
 
             if (updatedTask.isCompleted) {
 
-                // Cancel the follow-up when the task is completed.
                 ReminderScheduler.cancelTaskFollowUp(
                     appContext,
                     task.id
@@ -207,8 +488,8 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
             } else {
 
-                // If reopened, schedule a fresh follow-up.
                 if (areNotificationsEnabled()) {
+
                     ReminderScheduler.scheduleTaskFollowUp(
                         context = appContext,
                         taskId = task.id,
@@ -219,8 +500,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Delete a task and cancel its scheduled follow-up.
+    // ---------------------------------------------------------
+    // DELETE TASK
+    // ---------------------------------------------------------
+
     fun deleteTask(task: TaskEntity) {
+
         viewModelScope.launch {
 
             taskDao.deleteTask(task)
@@ -269,10 +554,10 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
             val completionKey = "completion_notified_$today"
 
-            // No evening reminders are needed when all today's tasks are complete.
-            ReminderScheduler.cancelEveningRemindersForToday(appContext)
+            ReminderScheduler.cancelEveningRemindersForToday(
+                appContext
+            )
 
-            // Avoid sending the same completion notification repeatedly.
             if (!preferences.getBoolean(completionKey, false)) {
 
                 val notificationSent =
@@ -283,8 +568,8 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                         3000
                     )
 
-                // Save the flag only if the notification was successfully submitted.
                 if (notificationSent) {
+
                     preferences.edit()
                         .putBoolean(completionKey, true)
                         .apply()
@@ -293,7 +578,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
         } else {
 
-            // Suggest the highest-priority remaining task.
             val nextTask = pendingTasks.first()
 
             MomentumNotificationManager.showNotification(
@@ -306,7 +590,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ---------------------------------------------------------
-    // RECURRING TASK VALIDATION
+    // VALIDATION
     // ---------------------------------------------------------
 
     private fun validatePriority(priority: String): String {
@@ -338,6 +622,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         repeatType: String = "Daily",
         dueTime: String? = null
     ) {
+
         val cleanTitle = title.trim()
         if (cleanTitle.isBlank()) return
 
@@ -346,7 +631,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         val validPriority = validatePriority(priority)
         val validDueTime = validateDueTime(dueTime)
 
-        // Reject an invalid non-empty time rather than silently saving it as null.
         if (!dueTime.isNullOrBlank() && validDueTime == null) return
 
         viewModelScope.launch {
@@ -399,6 +683,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         priority: String,
         dueTime: String?
     ) {
+
         val cleanTitle = title.trim()
         if (cleanTitle.isBlank()) return
 

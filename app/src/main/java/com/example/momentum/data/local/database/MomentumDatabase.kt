@@ -18,7 +18,7 @@ import com.example.momentum.data.local.entity.TaskEntity
         TaskEntity::class,
         RecurringTaskEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class MomentumDatabase : RoomDatabase() {
@@ -32,30 +32,38 @@ abstract class MomentumDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: MomentumDatabase? = null
 
+        // Migration from version 1 to 2.
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
+
                 db.execSQL(
                     "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'Medium'"
                 )
+
                 db.execSQL(
                     "ALTER TABLE tasks ADD COLUMN dueDate INTEGER"
                 )
             }
         }
 
+        // Migration from version 2 to 3.
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
+
                 db.execSQL(
                     "ALTER TABLE tasks ADD COLUMN recurringTaskId INTEGER"
                 )
+
                 db.execSQL(
                     "ALTER TABLE tasks ADD COLUMN scheduledDate TEXT"
                 )
             }
         }
 
+        // Migration from version 3 to 4.
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
+
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS recurring_tasks (
@@ -72,6 +80,7 @@ abstract class MomentumDatabase : RoomDatabase() {
             }
         }
 
+        // Migration from version 4 to 5.
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
 
@@ -93,7 +102,7 @@ abstract class MomentumDatabase : RoomDatabase() {
                     """.trimIndent()
                 )
 
-                // Prevent duplicate occurrences in the future.
+                // Prevent duplicate recurring occurrences in the future.
                 db.execSQL(
                     """
                     CREATE UNIQUE INDEX IF NOT EXISTS
@@ -104,8 +113,26 @@ abstract class MomentumDatabase : RoomDatabase() {
             }
         }
 
+        // Migration from version 5 to 6.
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                // Store the actual completion timestamp.
+                // NULL means the completion time is unknown
+                // or the task has not been completed.
+                db.execSQL(
+                    """
+                    ALTER TABLE tasks
+                    ADD COLUMN completedAt INTEGER
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): MomentumDatabase {
+
             return INSTANCE ?: synchronized(this) {
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     MomentumDatabase::class.java,
@@ -115,7 +142,8 @@ abstract class MomentumDatabase : RoomDatabase() {
                         MIGRATION_1_2,
                         MIGRATION_2_3,
                         MIGRATION_3_4,
-                        MIGRATION_4_5
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
                     )
                     .build()
 

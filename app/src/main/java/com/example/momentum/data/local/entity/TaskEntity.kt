@@ -23,6 +23,11 @@ data class TaskEntity(
 
     val isCompleted: Boolean = false,
 
+    // Stores the exact time when the task was completed.
+    // Null means the task is currently incomplete
+    // or its historical completion time is unknown.
+    val completedAt: Long? = null,
+
     val createdAt: Long = System.currentTimeMillis(),
 
     val priority: String = "Medium",
@@ -33,6 +38,7 @@ data class TaskEntity(
     // Null means this is a regular, one-time task.
     val recurringTaskId: Long? = null,
 
-    // The calendar day this occurrence belongs to, formatted yyyy-MM-dd.
+    // The calendar day this occurrence belongs to,
+    // formatted as yyyy-MM-dd.
     val scheduledDate: String? = null
 )
