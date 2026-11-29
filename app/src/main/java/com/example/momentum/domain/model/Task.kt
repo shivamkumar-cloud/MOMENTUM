@@ -7,5 +7,7 @@ data class Task(
     val priority: String = "Medium",
     val dueDate: Long? = null,
     val scheduledDate: String? = null,
+    val recurringTaskId: Long? = null,
+    val completedAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
