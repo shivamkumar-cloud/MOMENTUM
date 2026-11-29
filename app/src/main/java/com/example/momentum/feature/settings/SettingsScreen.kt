@@ -1,6 +1,7 @@
 
 package com.example.momentum.feature.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,68 +29,98 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val MomentumOrange = Color(0xFFFF6B00)
-private val MomentumBlack = Color(0xFF0D0D0D)
-private val CardBlack = Color(0xFF1A1A1A)
-private val SoftGray = Color(0xFFB5B5B5)
+private val PageBackground = Color(0xFF0B0D12)
+private val SurfaceColor = Color(0xFF151922)
+private val BorderColor = Color(0xFF292F3B)
+private val PrimaryText = Color(0xFFF4F5F7)
+private val SecondaryText = Color(0xFF9299A7)
+private val AccentOrange = Color(0xFFFF6B00)
+private val SuccessGreen = Color(0xFF4CAF82)
 
 @Composable
 fun SettingScreen(viewModel: SettingsViewModel) {
 
-    val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
+    val notificationsEnabled by
+    viewModel.notificationsEnabled.collectAsState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MomentumBlack)
+            .background(PageBackground)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .padding(horizontal = 22.dp, vertical = 28.dp)
     ) {
 
+        // Header
         Text(
-            text = "Settings",
-            color = Color.White,
-            fontSize = 28.sp,
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "NOTIFICATIONS",
-            color = MomentumOrange,
-            fontSize = 13.sp
+            text = "PREFERENCES",
+            color = AccentOrange,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = CardBlack)
-        ) {
+        Text(
+            text = "Settings",
+            color = PrimaryText,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "Manage your application preferences and experience.",
+            color = SecondaryText,
+            fontSize = 13.sp,
+            lineHeight = 20.sp
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // GENERAL PREFERENCES
+        SectionTitle("GENERAL")
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        SettingsContainer {
+
+            // Notifications
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+
+                SettingsIcon("N")
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
                     Text(
-                        text = "Enable Notifications",
-                        color = Color.White,
-                        fontSize = 16.sp
+                        text = "Notifications",
+                        color = PrimaryText,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
 
                     Text(
-                        text = "Control Momentum notification preferences",
-                        color = SoftGray,
-                        fontSize = 12.sp
+                        text = "Task reminders and productivity updates",
+                        color = SecondaryText,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
                     )
                 }
 
@@ -95,80 +131,225 @@ fun SettingScreen(viewModel: SettingsViewModel) {
                     }
                 )
             }
-        }
 
-        Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider(
+                color = BorderColor,
+                thickness = 1.dp,
+                modifier = Modifier.padding(horizontal = 18.dp)
+            )
 
-        Text(
-            text = "DAILY GOAL",
-            color = MomentumOrange,
-            fontSize = 13.sp
-        )
+            // Daily Goal
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
 
-        Spacer(modifier = Modifier.height(10.dp))
+                SettingsIcon("G")
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = CardBlack)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    Text(
+                        text = "Daily Goal",
+                        color = PrimaryText,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(modifier = Modifier.height(5.dp))
+
+                    Text(
+                        text = "Manage your daily productivity target",
+                        color = SecondaryText,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                }
+
                 Text(
-                    text = "Daily Task Goal",
-                    color = Color.White,
-                    fontSize = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "You can view and update your daily goal in the Profile section.",
-                    color = SoftGray,
-                    fontSize = 12.sp
+                    text = "PROFILE",
+                    color = AccentOrange,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(30.dp))
 
-        Text(
-            text = "ABOUT",
-            color = MomentumOrange,
-            fontSize = 13.sp
-        )
+        // APPLICATION INFORMATION
+        SectionTitle("APPLICATION")
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = CardBlack)
-        ) {
+        SettingsContainer {
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(20.dp)
             ) {
-                Text(
-                    text = "Momentum",
-                    color = Color.White,
-                    fontSize = 18.sp
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = AccentOrange.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = "M",
+                            modifier = Modifier.padding(
+                                horizontal = 15.dp,
+                                vertical = 10.dp
+                            ),
+                            color = AccentOrange,
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column {
+
+                        Text(
+                            text = "Momentum",
+                            color = PrimaryText,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Text(
+                            text = "Productivity, with purpose.",
+                            color = SecondaryText,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                HorizontalDivider(
+                    color = BorderColor,
+                    thickness = 1.dp
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                    text = "Your personal productivity companion.",
-                    color = SoftGray,
-                    fontSize = 13.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Application version",
+                        color = SecondaryText,
+                        fontSize = 13.sp
+                    )
 
-                Text(
-                    text = "Version 1.0",
-                    color = MomentumOrange,
-                    fontSize = 13.sp
-                )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = SuccessGreen.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = "v1.0",
+                            modifier = Modifier.padding(
+                                horizontal = 11.dp,
+                                vertical = 6.dp
+                            ),
+                            color = SuccessGreen,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // Footer
+        Text(
+            text = "MOMENTUM",
+            modifier = Modifier.fillMaxWidth(),
+            color = SecondaryText.copy(alpha = 0.65f),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp
+        )
+
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Text(
+            text = "Designed to help you focus on what matters.",
+            color = SecondaryText.copy(alpha = 0.65f),
+            fontSize = 11.sp
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+
+    Text(
+        text = title,
+        color = SecondaryText,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.5.sp
+    )
+}
+
+@Composable
+private fun SettingsContainer(
+    content: @Composable () -> Unit
+) {
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = SurfaceColor
+        ),
+        border = BorderStroke(
+            1.dp,
+            BorderColor
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 0.dp
+        )
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun SettingsIcon(letter: String) {
+
+    Surface(
+        shape = CircleShape,
+        color = AccentOrange.copy(alpha = 0.12f)
+    ) {
+
+        Text(
+            text = letter,
+            modifier = Modifier.padding(11.dp),
+            color = AccentOrange,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }

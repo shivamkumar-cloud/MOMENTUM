@@ -1,3 +1,4 @@
+
 package com.example.momentum.feature.profile
 
 import android.content.Context
@@ -7,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -22,23 +24,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.momentum.viewmodel.WeeklyActivity
 
-private val MomentumOrange = Color(0xFFFF6B00)
-private val MomentumBlack = Color(0xFF0D0D0D)
-private val CardBlack = Color(0xFF1A1A1A)
-private val SoftGray = Color(0xFFB5B5B5)
-private val White = Color.White
-private val BorderGray = Color(0xFF303030)
+private val PageBackground = Color(0xFF0D0D0F)
+private val SurfaceColor = Color(0xFF25262C)
+private val BorderColor = Color(0xFF34353D)
+private val PrimaryText = Color(0xFFF2F2F7)
+private val SecondaryText = Color(0xFF999BA8)
+private val AccentOrange = Color(0xFFFF982F)
+private val ActivityGreen = Color(0xFF35CE70)
+private val InactiveDot = Color(0xFF414249)
 
 @Composable
 fun ProfileScreen(
     completedTasks: Int,
     totalTasks: Int,
-    completionPercent: Int
+    completionPercent: Int,
+    weeklyActivity: List<WeeklyActivity> = emptyList(),
+    currentStreak: Int = 0,
+    bestStreak: Int = 0,
+    onSettingsClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -46,7 +54,6 @@ fun ProfileScreen(
         context.getSharedPreferences("momentum_user", Context.MODE_PRIVATE)
     }
 
-    // PROFILE DATA
     var userName by remember {
         mutableStateOf(preferences.getString("user_name", "") ?: "")
     }
@@ -61,7 +68,6 @@ fun ProfileScreen(
         mutableIntStateOf(preferences.getInt("daily_task_goal", 5))
     }
 
-    // DIALOG STATES
     var editedName by remember { mutableStateOf("") }
     var editedGoal by remember { mutableStateOf("") }
 
@@ -69,7 +75,6 @@ fun ProfileScreen(
     var showGoalDialog by remember { mutableStateOf(false) }
     var showPhotoOptions by remember { mutableStateOf(false) }
 
-    // SAFE STATISTICS
     val safeCompleted = completedTasks.coerceAtLeast(0)
     val safeTotal = totalTasks.coerceAtLeast(0)
     val safeRemaining = (safeTotal - safeCompleted).coerceAtLeast(0)
@@ -80,13 +85,11 @@ fun ProfileScreen(
         0f
     }
 
-    val safePercentage = if (safeTotal > 0) {
-        (progress * 100).toInt()
-    } else {
-        0
-    }
+    val safePercentage = (progress * 100).toInt()
 
-    // PHOTO PICKER
+    val safeStreak = currentStreak.coerceAtLeast(0)
+    val safeBestStreak = bestStreak.coerceAtLeast(0)
+
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -97,7 +100,7 @@ fun ProfileScreen(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: SecurityException) {
-                // Image selection still works for the current session.
+                // The selected image can still be displayed in this session.
             }
 
             preferences.edit()
@@ -116,446 +119,489 @@ fun ProfileScreen(
         )
     }
 
+    fun shareProfile() {
+        val shareText = """
+            My Momentum Productivity Profile
+
+            Completed tasks: $safeCompleted
+            Total tasks: $safeTotal
+            Completion rate: $safePercentage%
+            Current streak: $safeStreak days
+            Best streak: $safeBestStreak days
+
+            Plan. Prioritize. Execute. Grow.
+        """.trimIndent()
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        }
+
+        context.startActivity(
+            Intent.createChooser(intent, "Share your progress")
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MomentumBlack)
+            .background(PageBackground)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
 
-        // HEADER
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        // TOP ACTIONS
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "YOUR SPACE",
-                color = MomentumOrange,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
+                text = "⚙",
+                color = PrimaryText,
+                fontSize = 27.sp,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { onSettingsClick() }
+                    .padding(10.dp)
             )
 
-            Text(
-                text = "Profile",
-                color = White,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Black
-            )
+            Spacer(modifier = Modifier.width(12.dp))
 
             Text(
-                text = "Your journey. Your growth. Your momentum.",
-                color = SoftGray,
-                fontSize = 13.sp
+                text = "⇧",
+                color = PrimaryText,
+                fontSize = 30.sp,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { shareProfile() }
+                    .padding(10.dp)
             )
         }
 
-        // PROFILE HERO
-        Card(
+        // PROFILE HEADER
+
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF1D1B1A)
-            ),
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                Color(0xFF382719)
-            )
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(13.dp)
+                    .size(112.dp)
+                    .border(
+                        width = 3.dp,
+                        color = Color(0xFFB8B8B8),
+                        shape = CircleShape
+                    )
+                    .padding(5.dp)
+                    .clip(CircleShape)
+                    .background(SurfaceColor)
+                    .clickable {
+                        if (profileImageUri != null) {
+                            showPhotoOptions = true
+                        } else {
+                            selectPhoto()
+                        }
+                    },
+                contentAlignment = Alignment.Center
             ) {
-
-                Box(
-                    modifier = Modifier
-                        .size(108.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF352316))
-                        .clickable {
-                            if (profileImageUri != null) {
-                                showPhotoOptions = true
-                            } else {
-                                selectPhoto()
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (profileImageUri != null) {
-                        AsyncImage(
-                            model = profileImageUri,
-                            contentDescription = "Profile picture",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                        )
-                    } else {
-                        Text(
-                            text = userName.trim()
-                                .firstOrNull()
-                                ?.uppercase() ?: "M",
-                            color = MomentumOrange,
-                            fontSize = 42.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
+                if (profileImageUri != null) {
+                    AsyncImage(
+                        model = profileImageUri,
+                        contentDescription = "Profile picture",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Text(
+                        text = userName.trim()
+                            .firstOrNull()
+                            ?.uppercase() ?: "M",
+                        color = AccentOrange,
+                        fontSize = 42.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
+            }
 
+            Spacer(modifier = Modifier.width(18.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 Text(
                     text = userName.ifBlank { "Momentum Member" },
-                    color = White,
+                    color = PrimaryText,
                     fontSize = 23.sp,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 28.sp
+                )
+
+                Text(
+                    text = "Momentum Member",
+                    color = SecondaryText,
+                    fontSize = 14.sp
+                )
+
+                Text(
+                    text = "Edit profile",
+                    color = AccentOrange,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable {
+                        editedName = userName
+                        showEditDialog = true
+                    }
+                )
+            }
+        }
+
+        // PROGRESS AND STREAK
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+
+            ProfileMetricCard(
+                modifier = Modifier.weight(1f),
+                title = "Progress",
+                value = safeCompleted.toString(),
+                subtitle = "/ $safeTotal tasks",
+                progress = progress,
+                progressColor = ActivityGreen
+            )
+
+            ProfileMetricCard(
+                modifier = Modifier.weight(1f),
+                title = "Streak",
+                value = safeStreak.toString(),
+                subtitle = "Best: $safeBestStreak days",
+                progress = null,
+                progressColor = AccentOrange
+            )
+        }
+
+        // ACTIVITY
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Activity",
+                    color = PrimaryText,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "BUILDING MOMENTUM EVERY DAY",
-                    color = SoftGray,
+                    text = "LAST 7 DAYS",
+                    color = SecondaryText,
                     fontSize = 10.sp,
-                    letterSpacing = 1.5.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
                 )
+            }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = SurfaceColor
+                ),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    BorderColor
+                )
+            ) {
+
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = {
-                            editedName = userName
-                            showEditDialog = true
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            MomentumOrange
-                        ),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MomentumOrange
-                        )
-                    ) {
-                        Text("EDIT PROFILE", fontWeight = FontWeight.Bold)
-                    }
 
-                    TextButton(
-                        onClick = {
-                            if (profileImageUri != null) {
-                                showPhotoOptions = true
-                            } else {
-                                selectPhoto()
+                    Text(
+                        text = safeCompleted.toString(),
+                        color = PrimaryText,
+                        fontSize = 42.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    Text(
+                        text = "Total completed tasks",
+                        color = SecondaryText,
+                        fontSize = 12.sp
+                    )
+
+                    HorizontalDivider(color = BorderColor)
+
+                    if (weeklyActivity.isNotEmpty()) {
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            weeklyActivity.forEach { day ->
+
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(17.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (day.completedCount > 0) {
+                                                    ActivityGreen
+                                                } else {
+                                                    InactiveDot
+                                                }
+                                            )
+                                            .then(
+                                                if (day.isToday) {
+                                                    Modifier.border(
+                                                        2.dp,
+                                                        Color.White.copy(alpha = 0.7f),
+                                                        CircleShape
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                    )
+
+                                    Text(
+                                        text = day.dayLabel.take(3),
+                                        color = if (day.isToday) {
+                                            PrimaryText
+                                        } else {
+                                            SecondaryText
+                                        },
+                                        fontSize = 10.sp,
+                                        fontWeight = if (day.isToday) {
+                                            FontWeight.Bold
+                                        } else {
+                                            FontWeight.Normal
+                                        }
+                                    )
+                                }
                             }
                         }
-                    ) {
+
+                    } else {
+
                         Text(
-                            text = "PHOTO",
-                            color = SoftGray,
-                            fontWeight = FontWeight.Bold
+                            text = "Your weekly activity will appear here as you complete tasks.",
+                            color = SecondaryText,
+                            fontSize = 13.sp,
+                            lineHeight = 20.sp
                         )
                     }
                 }
             }
         }
 
-        // ACHIEVEMENTS
-        ProfileSectionTitle(
-            title = "YOUR ACHIEVEMENTS",
-            subtitle = "Every completed task is progress."
-        )
+        // PRODUCTIVITY SUMMARY
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ProfileStatCard(
-                title = "Completed",
-                value = safeCompleted.toString(),
-                symbol = "✓",
-                modifier = Modifier.weight(1f)
+
+            Text(
+                text = "Productivity Overview",
+                color = PrimaryText,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
             )
 
-            ProfileStatCard(
-                title = "Total tasks",
-                value = safeTotal.toString(),
-                symbol = "▤",
-                modifier = Modifier.weight(1f)
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = SurfaceColor
+                ),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    BorderColor
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+
+                    OverviewRow(
+                        label = "Completed tasks",
+                        value = safeCompleted.toString()
+                    )
+
+                    HorizontalDivider(color = BorderColor)
+
+                    OverviewRow(
+                        label = "Remaining tasks",
+                        value = safeRemaining.toString()
+                    )
+
+                    HorizontalDivider(color = BorderColor)
+
+                    OverviewRow(
+                        label = "Completion rate",
+                        value = "$safePercentage%"
+                    )
+
+                    HorizontalDivider(color = BorderColor)
+
+                    OverviewRow(
+                        label = "Daily task goal",
+                        value = "$dailyGoal tasks"
+                    )
+                }
+            }
         }
 
-        // YOUR PROGRESS
-        ProfileSectionTitle(
-            title = "YOUR PROGRESS",
-            subtitle = "See how far you've come."
-        )
+        // DAILY GOAL
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = CardBlack
-            ),
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                BorderGray
-            )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+
+            Text(
+                text = "Personalization",
+                color = PrimaryText,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        editedGoal = dailyGoal.toString()
+                        showGoalDialog = true
+                    },
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = SurfaceColor
+                ),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    BorderColor
+                )
             ) {
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+
                     Column(
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(
-                            text = "Overall completion",
-                            color = White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            text = "Daily task goal",
+                            color = PrimaryText,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
 
                         Text(
-                            text = "Your task completion journey",
-                            color = SoftGray,
-                            fontSize = 11.sp
+                            text = "Set your daily productivity target",
+                            color = SecondaryText,
+                            fontSize = 12.sp
                         )
                     }
 
                     Text(
-                        text = "$safePercentage%",
-                        color = MomentumOrange,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(50.dp)),
-                    color = MomentumOrange,
-                    trackColor = Color(0xFF383838)
-                )
-
-                HorizontalDivider(color = BorderGray)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    ProgressDetail(
-                        label = "Completed",
-                        value = safeCompleted.toString()
-                    )
-
-                    ProgressDetail(
-                        label = "Remaining",
-                        value = safeRemaining.toString()
-                    )
-
-                    ProgressDetail(
-                        label = "Total",
-                        value = safeTotal.toString()
+                        text = "EDIT",
+                        color = AccentOrange,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
 
-        // PRODUCTIVITY INSIGHT
+        // ABOUT
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF261D16)
-            )
-        ) {
-            Row(
-                modifier = Modifier.padding(18.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF422A19)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("⚡", fontSize = 23.sp)
-                }
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = "A little progress every day.",
-                        color = MomentumOrange,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = when {
-                            safeTotal == 0 ->
-                                "Your productivity journey starts with your first task."
-
-                            safeRemaining == 0 ->
-                                "All your tasks are completed. Amazing work!"
-
-                            safePercentage >= 80 ->
-                                "Outstanding progress! You're almost there."
-
-                            safePercentage >= 50 ->
-                                "You're making good progress. Keep going."
-
-                            else ->
-                                "Stay consistent. Every completed task counts."
-                        },
-                        color = SoftGray,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp
-                    )
-                }
-            }
-        }
-
-        // PERSONALIZATION
-        ProfileSectionTitle(
-            title = "PERSONALIZATION",
-            subtitle = "Make Momentum work your way."
-        )
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    editedGoal = dailyGoal.toString()
-                    showGoalDialog = true
-                },
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = CardBlack
+                containerColor = SurfaceColor
             ),
             border = androidx.compose.foundation.BorderStroke(
                 1.dp,
-                BorderGray
-            )
-        ) {
-            Row(
-                modifier = Modifier.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                FeatureIcon(symbol = "◎")
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = "Daily task goal",
-                        color = White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-
-                    Text(
-                        text = "Your target: $dailyGoal tasks per day",
-                        color = SoftGray,
-                        fontSize = 12.sp
-                    )
-                }
-
-                Text(
-                    text = "EDIT",
-                    color = MomentumOrange,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        // ABOUT MOMENTUM
-        ProfileSectionTitle(
-            title = "ABOUT",
-            subtitle = "A little reminder of what Momentum stands for."
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = CardBlack
+                BorderColor
             )
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "⚡ MOMENTUM",
-                    color = MomentumOrange,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
+                    text = "MOMENTUM",
+                    color = AccentOrange,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
                 )
 
                 Text(
                     text = "Plan. Prioritize. Execute. Grow.",
-                    color = White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
+                    color = PrimaryText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Text(
-                    text = "Momentum helps you organize your work, " +
-                            "focus on priorities, and build consistent habits.",
-                    color = SoftGray,
-                    fontSize = 12.sp,
-                    lineHeight = 19.sp
-                )
-
-                HorizontalDivider(color = BorderGray)
-
-                Text(
-                    text = "YOUR DAY. YOUR PRIORITIES. YOUR MOMENTUM.",
-                    color = SoftGray,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    text = "Your personal productivity companion.",
+                    color = SecondaryText,
+                    fontSize = 12.sp
                 )
             }
         }
 
         Text(
-            text = "Made for consistent progress.",
+            text = "MOMENTUM • VERSION 1.1.0",
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
-            color = Color(0xFF777777),
-            fontSize = 11.sp,
-            textAlign = TextAlign.Center
+            color = SecondaryText,
+            fontSize = 10.sp,
+            letterSpacing = 1.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
 
     // EDIT PROFILE DIALOG
+
     if (showEditDialog) {
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            containerColor = Color(0xFF202024),
+            containerColor = SurfaceColor,
             title = {
-                Text("Edit your profile", color = White, fontWeight = FontWeight.Bold)
+                Text(
+                    "Edit profile",
+                    color = PrimaryText,
+                    fontWeight = FontWeight.Bold
+                )
             },
             text = {
                 OutlinedTextField(
@@ -582,8 +628,8 @@ fun ProfileScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MomentumOrange,
-                        contentColor = MomentumBlack
+                        containerColor = AccentOrange,
+                        contentColor = PageBackground
                     )
                 ) {
                     Text("SAVE")
@@ -591,25 +637,31 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showEditDialog = false }) {
-                    Text("CANCEL", color = SoftGray)
+                    Text("CANCEL", color = SecondaryText)
                 }
             }
         )
     }
 
     // DAILY GOAL DIALOG
+
     if (showGoalDialog) {
         AlertDialog(
             onDismissRequest = { showGoalDialog = false },
-            containerColor = Color(0xFF202024),
+            containerColor = SurfaceColor,
             title = {
-                Text("Daily task goal", color = White, fontWeight = FontWeight.Bold)
+                Text(
+                    "Daily task goal",
+                    color = PrimaryText,
+                    fontWeight = FontWeight.Bold
+                )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
                     Text(
                         text = "Choose how many tasks you want to complete each day.",
-                        color = SoftGray,
+                        color = SecondaryText,
                         fontSize = 13.sp
                     )
 
@@ -628,7 +680,7 @@ fun ProfileScreen(
 
                     Text(
                         text = "Choose a value between 1 and 50.",
-                        color = SoftGray,
+                        color = SecondaryText,
                         fontSize = 11.sp
                     )
                 }
@@ -649,31 +701,39 @@ fun ProfileScreen(
                     },
                     enabled = editedGoal.toIntOrNull() in 1..50,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MomentumOrange,
-                        contentColor = MomentumBlack
+                        containerColor = AccentOrange,
+                        contentColor = PageBackground
                     )
                 ) {
-                    Text("SAVE GOAL")
+                    Text("SAVE")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showGoalDialog = false }) {
-                    Text("CANCEL", color = SoftGray)
+                    Text("CANCEL", color = SecondaryText)
                 }
             }
         )
     }
 
     // PROFILE PHOTO OPTIONS
+
     if (showPhotoOptions) {
         AlertDialog(
             onDismissRequest = { showPhotoOptions = false },
-            containerColor = Color(0xFF202024),
+            containerColor = SurfaceColor,
             title = {
-                Text("Profile picture", color = White, fontWeight = FontWeight.Bold)
+                Text(
+                    "Profile picture",
+                    color = PrimaryText,
+                    fontWeight = FontWeight.Bold
+                )
             },
             text = {
-                Text("What would you like to do?", color = SoftGray)
+                Text(
+                    "What would you like to do?",
+                    color = SecondaryText
+                )
             },
             confirmButton = {
                 TextButton(
@@ -682,7 +742,7 @@ fun ProfileScreen(
                         selectPhoto()
                     }
                 ) {
-                    Text("CHANGE PHOTO", color = MomentumOrange)
+                    Text("CHANGE PHOTO", color = AccentOrange)
                 }
             },
             dismissButton = {
@@ -701,7 +761,7 @@ fun ProfileScreen(
                     }
 
                     TextButton(onClick = { showPhotoOptions = false }) {
-                        Text("CANCEL", color = SoftGray)
+                        Text("CANCEL", color = SecondaryText)
                     }
                 }
             }
@@ -709,128 +769,118 @@ fun ProfileScreen(
     }
 }
 
-// SECTION HEADING
 @Composable
-private fun ProfileSectionTitle(
-    title: String,
-    subtitle: String
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            text = title,
-            color = White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        )
-
-        Text(
-            text = subtitle,
-            color = SoftGray,
-            fontSize = 11.sp
-        )
-    }
-}
-
-// STAT CARD
-@Composable
-private fun ProfileStatCard(
+private fun ProfileMetricCard(
+    modifier: Modifier = Modifier,
     title: String,
     value: String,
-    symbol: String,
-    modifier: Modifier = Modifier
+    subtitle: String,
+    progress: Float?,
+    progressColor: Color
 ) {
     Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(19.dp),
+        modifier = modifier.height(180.dp),
+        shape = RoundedCornerShape(25.dp),
         colors = CardDefaults.cardColors(
-            containerColor = CardBlack
-        ),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            BorderGray
+            containerColor = SurfaceColor
         )
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxSize()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = symbol,
-                color = MomentumOrange,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = value,
-                color = White,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Black
-            )
 
             Text(
                 text = title,
-                color = SoftGray,
-                fontSize = 11.sp
+                color = SecondaryText,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = value,
+                        color = PrimaryText,
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    Text(
+                        text = subtitle,
+                        color = SecondaryText,
+                        fontSize = 11.sp
+                    )
+                }
+
+                if (progress != null) {
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.size(54.dp),
+                            color = progressColor,
+                            trackColor = BorderColor,
+                            strokeWidth = 5.dp
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "♨",
+                        color = progressColor,
+                        fontSize = 39.sp
+                    )
+                }
+            }
         }
     }
 }
 
-// PROGRESS DETAILS
 @Composable
-private fun ProgressDetail(
+private fun OverviewRow(
     label: String,
     value: String
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            text = value,
-            color = White,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = label,
-            color = SoftGray,
-            fontSize = 11.sp
-        )
-    }
-}
-
-// FEATURE ICON
-@Composable
-private fun FeatureIcon(symbol: String) {
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(RoundedCornerShape(15.dp))
-            .background(Color(0xFF352316)),
-        contentAlignment = Alignment.Center
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = symbol,
-            color = MomentumOrange,
-            fontSize = 27.sp
+            text = label,
+            color = SecondaryText,
+            fontSize = 13.sp
+        )
+
+        Text(
+            text = value,
+            color = PrimaryText,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
 
-// COMMON TEXT FIELD COLORS
 @Composable
 private fun profileTextFieldColors() =
     OutlinedTextFieldDefaults.colors(
-        focusedTextColor = White,
-        unfocusedTextColor = White,
-        focusedLabelColor = MomentumOrange,
-        unfocusedLabelColor = SoftGray,
-        cursorColor = MomentumOrange,
-        focusedBorderColor = MomentumOrange,
-        unfocusedBorderColor = SoftGray,
-        focusedContainerColor = Color(0xFF161619),
-        unfocusedContainerColor = Color(0xFF161619)
+        focusedTextColor = PrimaryText,
+        unfocusedTextColor = PrimaryText,
+        focusedLabelColor = AccentOrange,
+        unfocusedLabelColor = SecondaryText,
+        cursorColor = AccentOrange,
+        focusedBorderColor = AccentOrange,
+        unfocusedBorderColor = SecondaryText,
+        focusedContainerColor = PageBackground,
+        unfocusedContainerColor = PageBackground
     )
